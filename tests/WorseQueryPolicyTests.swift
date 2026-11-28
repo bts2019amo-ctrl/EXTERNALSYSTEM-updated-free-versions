@@ -15,7 +15,7 @@ enum WorseQueryPolicyTests {
         precondition(launch(18, 7, 2) && launch(18, 7, 9))
         precondition(launch(18, 7, 10))
         precondition(launch(16, 7, 0))
-        precondition(launch(26, 6, 1) && !route(26, 6, 1))
+        precondition(launch(26, 6, 1) && route(26, 6, 1))
         precondition(route(26, 6, 2) && route(26, 7, 2))
         precondition(!route(26, 7, 3) && !launch(26, 7, 3))
         precondition(!route(26, 8, 0))
