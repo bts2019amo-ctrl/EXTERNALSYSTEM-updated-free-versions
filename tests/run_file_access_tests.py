@@ -13,6 +13,7 @@ else:
 with tempfile.TemporaryDirectory() as directory:
     executable = Path(directory) / 'file-access-policy-tests'
     subprocess.run(compiler + [
+        str(root / 'ThreeOneOSFive/helpers/ExtendedVersionUnlock.swift'),
         str(root / 'ThreeOneOSFive/helpers/SupportPolicy.swift'),
         str(root / 'tests/WorseQueryPolicyTests.swift'), '-o', str(executable)
     ], check=True)
