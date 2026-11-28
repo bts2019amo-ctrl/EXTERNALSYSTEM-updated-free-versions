@@ -32,18 +32,6 @@ struct ThreeOneOSFiveApp: App {
         AppLanguage(rawValue: languageCode) ?? .english
     }
 
-    /// Free path (estilo 3105): se a versão está em isSupported/ExtendedVersionUnlock,
-    /// o app libera sem key paga. Key continua disponível para recursos extras / AirLift.
-    private var freePathUnlocked: Bool {
-        let v = AppInfo.versionTuple
-        return ExploitSupportPolicy.allowsFreeAccess(
-            major: v.major,
-            minor: v.minor,
-            patch: v.patch,
-            build: AppInfo.osBuild
-        )
-    }
-
     private func checkForUpdate() {
         Task {
             guard let offer = await AppUpdateChecker.check() else { return }
@@ -62,8 +50,8 @@ struct ThreeOneOSFiveApp: App {
                             calculatorUnlocked = true
                         }
                     }
-                } else if !freePathUnlocked && (!hasAuthenticated || !licenseManager.isActive) {
-                    // Free path: versões cobertas pelo kernel nativo (3105-style) não exigem key paga
+                } else if !hasAuthenticated || !licenseManager.isActive {
+                    // Toda instalação deve validar a key pela API antes de abrir os patches.
                     LicenseActivationView(manager: licenseManager) {
                         withAnimation(.easeInOut(duration: 0.22)) {
                             hasAuthenticated = true
