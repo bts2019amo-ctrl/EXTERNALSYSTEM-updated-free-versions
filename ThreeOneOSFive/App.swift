@@ -32,6 +32,18 @@ struct ThreeOneOSFiveApp: App {
         AppLanguage(rawValue: languageCode) ?? .english
     }
 
+    /// Free path (estilo 3105): se a versão está em isSupported/ExtendedVersionUnlock,
+    /// o app libera sem key paga. Key continua disponível para recursos extras / AirLift.
+    private var freePathUnlocked: Bool {
+        let v = AppInfo.versionTuple
+        return ExploitSupportPolicy.allowsFreeAccess(
+            major: v.major,
+            minor: v.minor,
+            patch: v.patch,
+            build: AppInfo.osBuild
+        )
+    }
+
     private func checkForUpdate() {
         Task {
             guard let offer = await AppUpdateChecker.check() else { return }
