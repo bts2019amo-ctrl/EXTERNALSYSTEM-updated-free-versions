@@ -158,10 +158,19 @@ def main() -> int:
             and 'TutorialsView()' in view
             and 'showSettings = true' in view,
             "expanding menu contains five categories, Tutorials and Settings")
-    require('Text("EXTERNALSYSTEM")' not in view
-            and 'TOMMY' not in view
-            and 'Patchs' in view,
-            "minimal patch dashboard has no brand header and retains the Patchs title")
+    require('Text("EXTERNAL SYSTEM")' in view
+            and 'Text("PATCH CONTROL CENTER")' in view
+            and 'Image("ExternalSystemHeaderAvatar")' in view
+            and 'Image(systemName: "gearshape.fill")' in view
+            and not any(old in view for old in ('RYUMA EXTERNAL AI', 'RYUMA EXTERNAL')),
+            "dashboard uses the requested EXTERNAL SYSTEM header, reference avatar and settings gear")
+    require('AVSpeechSynthesizer()' in view
+            and 'AVSpeechSynthesisVoice(language: "pt-BR")' in view
+            and 'announce("Opção ativada"' in view
+            and 'announce("Opção desativada"' in view
+            and 'feedback.impactOccurred(intensity: 0.78)' in view
+            and 'if message.hasPrefix("ATIVO")' in view,
+            "successful patch activation and restoration provide Brazilian speech and haptic feedback")
     require('isBusy: onlineCatalog.isRefreshing' not in view and 'LazyVStack(spacing: 10)' in view,
             "background catalog refresh does not dim the whole options list; rows are lazy-rendered")
     require('modeSelectionButton' not in view

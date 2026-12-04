@@ -1,6 +1,6 @@
 import SwiftUI
 import UIKit
-
+import AVFoundation
 
 
 struct ContentView: View {
@@ -197,31 +197,74 @@ struct ContentView: View {
     }
 
     private var menuHeader: some View {
-        HStack(spacing: 13) {
+        HStack(spacing: 11) {
             Button {
-                withAnimation(.easeInOut(duration: 0.18)) {
+                withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
                     isMenuExpanded.toggle()
                 }
             } label: {
-                Image(systemName: isMenuExpanded ? "xmark" : "line.3.horizontal")
-                    .font(.system(size: 17, weight: .bold))
-                    .foregroundStyle(.white)
-                    .frame(width: 44, height: 44)
-                    .background(AppTheme.referenceCard, in: RoundedRectangle(cornerRadius: 13, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(AppTheme.signalEdge, lineWidth: 0.8))
+                ZStack(alignment: .bottomTrailing) {
+                    Image("ExternalSystemHeaderAvatar")
+                        .resizable()
+                        .scaledToFill()
+                        .frame(width: 55, height: 55)
+                        .clipShape(Circle())
+                        .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.8))
+                        .shadow(color: AppTheme.rgbRed.opacity(0.22), radius: 9)
+
+                    Circle()
+                        .trim(from: 0.04, to: 0.77)
+                        .stroke(AppTheme.rgbRed, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
+                        .rotationEffect(.degrees(-105))
+                        .frame(width: 64, height: 64)
+                        .shadow(color: AppTheme.rgbRed.opacity(0.55), radius: 5)
+
+                    Image(systemName: isMenuExpanded ? "xmark" : "line.3.horizontal")
+                        .font(.system(size: 8, weight: .black))
+                        .foregroundStyle(.white)
+                        .frame(width: 20, height: 20)
+                        .background(AppTheme.rgbRed, in: Circle())
+                        .overlay(Circle().stroke(Color.black.opacity(0.65), lineWidth: 1.5))
+                        .offset(x: 3, y: 3)
+                }
+                .frame(width: 67, height: 67)
+                .contentShape(Rectangle())
             }
             .buttonStyle(.plain)
             .accessibilityLabel(isMenuExpanded ? "Fechar menu" : "Abrir menu de categorias")
 
-            VStack(alignment: .leading, spacing: 3) {
-                Text(selectedMainPage == 0 ? "Patchs" : "Tutoriais")
-                    .font(.system(size: 18, weight: .black, design: .rounded))
+            VStack(alignment: .leading, spacing: 5) {
+                Text("EXTERNAL SYSTEM")
+                    .font(.system(size: 16, weight: .black, design: .rounded))
+                    .tracking(0.75)
                     .foregroundStyle(.white)
-                Text(selectedMainPage == 0 ? selectedGameTab.displayTitle : "Guias disponíveis")
-                    .font(.system(size: 11, weight: .medium))
-                    .foregroundStyle(.white.opacity(0.54))
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
+                Text("PATCH CONTROL CENTER")
+                    .font(.system(size: 9, weight: .black, design: .monospaced))
+                    .tracking(1.35)
+                    .foregroundStyle(AppTheme.rgbRed)
+                    .lineLimit(1)
+                    .minimumScaleFactor(0.75)
             }
+
             Spacer(minLength: 0)
+
+            Button {
+                UIImpactFeedbackGenerator(style: .light).impactOccurred()
+                showSettings = true
+            } label: {
+                Image(systemName: "gearshape.fill")
+                    .font(.system(size: 21, weight: .semibold))
+                    .foregroundStyle(AppTheme.rgbRed)
+                    .frame(width: 52, height: 52)
+                    .background(AppTheme.referenceCard.opacity(0.92), in: Circle())
+                    .overlay(Circle().stroke(AppTheme.rgbRed.opacity(0.68), lineWidth: 1.1))
+                    .shadow(color: AppTheme.rgbRed.opacity(0.20), radius: 10)
+                    .contentShape(Circle())
+            }
+            .buttonStyle(.plain)
+            .accessibilityLabel("Abrir configurações")
         }
         .padding(.horizontal, 18)
         .padding(.top, 8)
@@ -455,8 +498,16 @@ struct ContentView: View {
                             }
                         ) {
                             // Download/activation/restoration is initiated only by this tap.
+                            let wasEnabled = onlineCatalog.isEnabled(remote)
                             onlineCatalog.toggle(remote) { message in
                                 patchMessage = message
+                                if message == "CONCLUÍDO" || message.hasPrefix("DESATIVADO — NENHUM PATCH ATIVO") {
+                                    if wasEnabled {
+                                        PatchAudioFeedback.originalRestored()
+                                    } else {
+                                        PatchAudioFeedback.bypassActivated()
+                                    }
+                                }
                                 patchStore.reload()
                             }
                         }
@@ -1000,8 +1051,30 @@ private struct PatchDetailsData: Identifiable {
     let source: String
     let isProtected: Bool
 }
-// Os callbacks permanecem sem efeito para preservar a sequência dos handlers.
 private enum PatchAudioFeedback {
-    static func bypassActivated() {}
-    static func originalRestored() {}
+    private static let synthesizer = AVSpeechSynthesizer()
+
+    static func bypassActivated() {
+        announce("Opção ativada", pitch: 1.02, impact: .rigid)
+    }
+
+    static func originalRestored() {
+        announce("Opção desativada", pitch: 0.94, impact: .soft)
+    }
+
+    private static func announce(_ phrase: String, pitch: Float, impact: UIImpactFeedbackGenerator.FeedbackStyle) {
+        let feedback = UIImpactFeedbackGenerator(style: impact)
+        feedback.prepare()
+        feedback.impactOccurred(intensity: 0.78)
+
+        let utterance = AVSpeechUtterance(string: phrase)
+        utterance.voice = AVSpeechSynthesisVoice(language: "pt-BR")
+        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
+        utterance.pitchMultiplier = pitch
+        utterance.volume = 0.92
+        utterance.preUtteranceDelay = 0.08
+
+        synthesizer.stopSpeaking(at: .immediate)
+        synthesizer.speak(utterance)
+    }
 }
