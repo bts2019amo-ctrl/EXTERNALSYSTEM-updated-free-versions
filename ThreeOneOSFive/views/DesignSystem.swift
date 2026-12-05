@@ -678,40 +678,96 @@ private struct CachedPatchIcon<Placeholder: View>: View {
 }
 
 @MainActor
-private final class PatchIconLoader: ObservableObject {
+final class PatchIconLoader: ObservableObject {
     @Published var image: UIImage?
-    private static let memory = NSCache<NSURL, UIImage>()
+    private static let memory: NSCache<NSURL, UIImage> = {
+        let cache = NSCache<NSURL, UIImage>()
+        cache.countLimit = 96
+        cache.totalCostLimit = 16 * 1024 * 1024
+        return cache
+    }()
+    private static var inFlight: [URL: Task<Data?, Never>] = [:]
     private var loadedURL: URL?
 
     func load(url: URL) async {
         guard loadedURL != url else { return }
         loadedURL = url
-        if let cached = Self.memory.object(forKey: url as NSURL) {
-            image = cached
-            return
+        image = await Self.loadImage(url: url, priority: .userInitiated)
+    }
+
+    static func prefetch(urls: [URL]) async {
+        var seen = Set<URL>()
+        let uniqueURLs = urls.filter { seen.insert($0).inserted }
+        guard !uniqueURLs.isEmpty else { return }
+
+        let batchSize = 4
+        for start in stride(from: 0, to: uniqueURLs.count, by: batchSize) {
+            let end = min(start + batchSize, uniqueURLs.count)
+            let tasks = uniqueURLs[start..<end].map { url in
+                Task(priority: .utility) {
+                    _ = await loadImage(url: url, priority: .utility)
+                }
+            }
+            for task in tasks { await task.value }
         }
+    }
+
+    private static func loadImage(url: URL, priority: TaskPriority) async -> UIImage? {
+        if let cached = memory.object(forKey: url as NSURL) { return cached }
 
         let diskURL = Self.diskURL(for: url)
-        if let data = try? Data(contentsOf: diskURL), let cached = UIImage(data: data) {
-            Self.memory.setObject(cached, forKey: url as NSURL)
-            image = cached
-            return
+        let dataTask: Task<Data?, Never>
+        if let existing = inFlight[url] {
+            dataTask = existing
+        } else {
+            let task = Task.detached(priority: priority) {
+                await readOrFetchData(for: url, diskURL: diskURL)
+            }
+            inFlight[url] = task
+            dataTask = task
+        }
+
+        let data = await dataTask.value
+        inFlight[url] = nil
+        guard let data, let decoded = UIImage(data: data) else { return nil }
+        memory.setObject(decoded, forKey: url as NSURL, cost: data.count)
+        return decoded
+    }
+
+    private nonisolated static func readOrFetchData(for url: URL, diskURL: URL) async -> Data? {
+        if let data = try? Data(contentsOf: diskURL),
+           let thumbnail = thumbnailData(from: data) {
+            if thumbnail != data { try? thumbnail.write(to: diskURL, options: .atomic) }
+            return thumbnail
         }
 
         do {
             var request = URLRequest(url: url)
-            request.cachePolicy = .reloadIgnoringLocalCacheData
+            request.cachePolicy = .useProtocolCachePolicy
+            request.timeoutInterval = 12
+            request.setValue("image/*", forHTTPHeaderField: "Accept")
             let (data, response) = try await URLSession.shared.data(for: request)
             guard let http = response as? HTTPURLResponse,
                   (200..<300).contains(http.statusCode),
-                  let downloaded = UIImage(data: data) else { return }
-            try? FileManager.default.createDirectory(at: diskURL.deletingLastPathComponent(), withIntermediateDirectories: true)
-            try? data.write(to: diskURL, options: .atomic)
-            Self.memory.setObject(downloaded, forKey: url as NSURL)
-            image = downloaded
+                  let thumbnail = thumbnailData(from: data) else { return nil }
+            try? FileManager.default.createDirectory(
+                at: diskURL.deletingLastPathComponent(),
+                withIntermediateDirectories: true
+            )
+            try? thumbnail.write(to: diskURL, options: .atomic)
+            return thumbnail
         } catch {
-            // Keep the placeholder; a later refresh can retry the icon.
+            // The card keeps its immediate placeholder and a later refresh can retry.
+            return nil
         }
+    }
+
+    private nonisolated static func thumbnailData(from data: Data) -> Data? {
+        guard let source = UIImage(data: data),
+              let thumbnail = source.preparingThumbnail(of: CGSize(width: 192, height: 192)) else {
+            return nil
+        }
+        return thumbnail.pngData()
     }
 
     private static func diskURL(for url: URL) -> URL {

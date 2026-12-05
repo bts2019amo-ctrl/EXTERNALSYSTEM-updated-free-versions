@@ -7,6 +7,7 @@ CONTENT = (ROOT / "ThreeOneOSFive/ContentView.swift").read_text()
 DESIGN = (ROOT / "ThreeOneOSFive/views/DesignSystem.swift").read_text()
 BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
 PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
+CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 
 # The constellation is decorative: it must render once, not schedule 10–30 redraws/sec.
 assert "TimelineView" not in BACKGROUND
@@ -27,6 +28,17 @@ assert "isBusy ? 0.66 : (isOperationLocked || !canStartAction) ? 0.80 : 1" in DE
 assert "isBusy: onlineCatalog.activeID == remote.id" in CONTENT
 assert "let busy = patchOperationBusy && activePatchID == item.uniqueID" in CONTENT
 assert "let locked = (patchOperationBusy || onlineCatalog.activeID != nil) && !busy" in CONTENT
+
+# Patch icons are warmed from cached and fresh catalogs, deduplicated, and resized off the UI thread.
+assert "prefetchIcons(for: items)" in CATALOG
+assert "prefetchIcons(for: incoming)" in CATALOG
+assert "PatchIconLoader.prefetch(urls: urls)" in CATALOG
+assert "static func prefetch(urls: [URL]) async" in DESIGN
+assert '($0.img ?? "")' in CATALOG
+assert 'request.cachePolicy = .useProtocolCachePolicy' in DESIGN
+assert ".reloadIgnoringLocalCacheData" not in DESIGN
+assert "preparingThumbnail(of: CGSize(width: 192, height: 192))" in DESIGN
+assert "private static var inFlight: [URL: Task<Data?, Never>]" in DESIGN
 
 # The old variable-rate speech synthesizer is replaced by cached WAV players in the app bundle.
 assert "AVSpeechSynthesizer" not in CONTENT
@@ -58,4 +70,4 @@ assert "Color(red: 1.00, green: 0.02, blue: 0.04)" not in CONTENT
 assert "Color(red: 0.55, green: 0.00, blue: 0.00)" not in CONTENT
 assert re.search(r"static let rgbRed = Color\(red: 0\.59, green: 0\.64, blue: 0\.73\)", DESIGN)
 
-print("UI smoothness, single-gesture toggles, audio resources, and neutral palette checks passed.")
+print("UI smoothness, prefetched icon thumbnails, single-gesture toggles, audio resources, and neutral palette checks passed.")

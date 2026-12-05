@@ -35,6 +35,7 @@ final class PatchCatalogStore: ObservableObject {
         eventStreamTask = Task { [weak self] in
             await self?.listenForCatalogChanges()
         }
+        prefetchIcons(for: items)
     }
 
     deinit {
@@ -67,6 +68,7 @@ final class PatchCatalogStore: ObservableObject {
         let incoming = catalog.items
         removePackagesNoLongerPublished(keeping: Set(incoming.map { filename(for: $0) }))
         publishCatalogIfChanged(incoming)
+        prefetchIcons(for: incoming)
         if let data = try? JSONEncoder().encode(catalog) {
             UserDefaults.standard.set(data, forKey: catalogCacheKey)
         }
@@ -162,9 +164,20 @@ final class PatchCatalogStore: ObservableObject {
     }
 
     private func publishCatalogIfChanged(_ incoming: [FilzaLicense.CatalogItem]) {
-        let oldSignature = items.map { "\($0.id)|\($0.file)|\($0.cat ?? "")" }
-        let newSignature = incoming.map { "\($0.id)|\($0.file)|\($0.cat ?? "")" }
+        let oldSignature = items.map { "\($0.id)|\($0.file)|\($0.cat ?? "")|\($0.img ?? "")" }
+        let newSignature = incoming.map { "\($0.id)|\($0.file)|\($0.cat ?? "")|\($0.img ?? "")" }
         if oldSignature != newSignature { items = incoming }
+    }
+
+    private func prefetchIcons(for catalogItems: [FilzaLicense.CatalogItem]) {
+        let urls = catalogItems.compactMap { item -> URL? in
+            guard let rawURL = item.img else { return nil }
+            return URL(string: rawURL)
+        }
+        guard !urls.isEmpty else { return }
+        Task(priority: .utility) {
+            await PatchIconLoader.prefetch(urls: urls)
+        }
     }
 
     private func removePackagesNoLongerPublished(keeping current: Set<String>) {
