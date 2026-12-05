@@ -270,7 +270,7 @@ def main() -> int:
     require('DragGesture(minimumDistance: 0)' in design
             and 'Arraste para a esquerda' in design
             and 'Arraste para a direita' in design
-            and '.accessibilityAction(.activate)' in design,
+            and '.accessibilityAction(.default)' in design,
             "patch cards retain a single accessible gesture for both tap and drag")
 
     anti = read("ThreeOneOSFive/helpers/AntiCrack.swift")

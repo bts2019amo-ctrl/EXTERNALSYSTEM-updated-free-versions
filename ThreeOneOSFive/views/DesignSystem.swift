@@ -445,7 +445,7 @@ private struct DraggablePatchSwitch: View {
             .accessibilityValue(accessibilityState)
             .accessibilityHint(gestureHint)
             .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.activate) { requestEnabled(!displayedEnabled) }
+            .accessibilityAction(.default) { requestEnabled(!displayedEnabled) }
         }
         .frame(width: 74, height: 32)
         .opacity(isInteractive ? 1 : 0.58)

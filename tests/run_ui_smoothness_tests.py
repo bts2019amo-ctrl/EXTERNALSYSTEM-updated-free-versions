@@ -18,7 +18,7 @@ assert switch.count(".gesture(") == 1
 assert ".onTapGesture" not in switch
 assert "DragGesture(minimumDistance: 0)" in switch
 assert "requestEnabled(!displayedEnabled)" in switch
-assert ".accessibilityAction(.activate)" in switch
+assert ".accessibilityAction(.default)" in switch
 
 # A running operation shows progress only on its own card; other cards stay stable and locked.
 assert "let isOperationLocked: Bool" in DESIGN
