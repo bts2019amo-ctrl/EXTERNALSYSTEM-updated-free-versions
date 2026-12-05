@@ -25,6 +25,9 @@ jobs:
         shell: bash
         run: bash tests/run-recovery-tests.sh
 
+      - name: Testar fluidez da interface e recursos de locução
+        run: python3 tests/run_ui_smoothness_tests.py
+
       - name: Testar politica de compatibilidade
         run: python3 tests/run_file_access_tests.py
 

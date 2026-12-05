@@ -106,8 +106,6 @@ struct ProxySystemLogo: View {
 }
 
 struct ParticleFieldBackground: View {
-    @Environment(\.accessibilityReduceMotion) private var reduceMotion
-
     var body: some View {
         GeometryReader { _ in
             ZStack {
@@ -121,14 +119,8 @@ struct ParticleFieldBackground: View {
                     endPoint: .bottomTrailing
                 )
 
-                TimelineView(.animation(minimumInterval: reduceMotion ? 1.0 / 10.0 : 1.0 / 30.0)) { timeline in
-                    Canvas { context, size in
-                        let phaseSpeed = reduceMotion ? 0.45 : 1.15
-                        let motionScale = reduceMotion ? 0.48 : 1.0
-                        let phase = (timeline.date.timeIntervalSinceReferenceDate * phaseSpeed)
-                            .truncatingRemainder(dividingBy: .pi * 2)
-                        Self.drawConstellation(in: &context, size: size, phase: phase, motionScale: motionScale)
-                    }
+                Canvas { context, size in
+                    Self.drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)
                 }
             }
         }

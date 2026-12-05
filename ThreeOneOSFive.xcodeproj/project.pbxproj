@@ -100,6 +100,7 @@
 		3105Y201 /* BrandProtection.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105Y101; };
 		9CBEEC1D4E7B4151A86A00F4 /* TutorialsView.swift in Sources */ = {isa = PBXBuildFile; fileRef = 9EE53202258642259BFEA9C3; };
 		6FB65AE0BECF428F99323894 /* Tutorials folder in Resources */ = {isa = PBXBuildFile; fileRef = BA06015B7A934C9BA2BB255C; };
+		A0D200000000000000000001 /* Audio folder in Resources */ = {isa = PBXBuildFile; fileRef = A0D100000000000000000001; };
 		ALBD89C5A4F49EA4950 /* AirLiftPairingStore.swift in Sources */ = {isa = PBXBuildFile; fileRef = ALA5BD547C95C04D48; };
 		ALBD68B904BB52F42E1 /* AirLiftTransport.swift in Sources */ = {isa = PBXBuildFile; fileRef = AL6F5139A6005F4587; };
 		ALKEEPBUILD1 /* AirLiftPairingKeepAlive.swift in Sources */ = {isa = PBXBuildFile; fileRef = ALKEEPREF01; };
@@ -233,6 +234,7 @@
 		3105Y101 /* BrandProtection.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = BrandProtection.swift; sourceTree = "<group>"; };
 		9EE53202258642259BFEA9C3 /* TutorialsView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = TutorialsView.swift; sourceTree = "<group>"; };
 		BA06015B7A934C9BA2BB255C /* Tutorials */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Tutorials; sourceTree = "<group>"; };
+		A0D100000000000000000001 /* Audio */ = {isa = PBXFileReference; lastKnownFileType = folder; path = Audio; sourceTree = "<group>"; };
 		ALB7B2498DA67E46CD /* AirLiftFFI.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ThreeOneOSFive/helpers/AirLiftFFI.h"; sourceTree = "<group>"; };
 		ALA5BD547C95C04D48 /* AirLiftPairingStore.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/helpers/AirLiftPairingStore.swift"; sourceTree = "<group>"; };
 		AL6F5139A6005F4587 /* AirLiftTransport.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = "ThreeOneOSFive/helpers/AirLiftTransport.swift"; sourceTree = "<group>"; };
@@ -288,6 +290,7 @@
 				3105A021 /* ContentView.swift */,
 				9EE53202258642259BFEA9C3 /* TutorialsView.swift */,
 				BA06015B7A934C9BA2BB255C /* Tutorials */,
+				A0D100000000000000000001 /* Audio */,
 				3105Y101 /* BrandProtection.swift */,
 
 				3105A403 /* exploit */,
@@ -523,6 +526,7 @@
 				3105P216,
 				3105V200,
 				6FB65AE0BECF428F99323894,
+				A0D200000000000000000001,
 				FGO_NORMAL_BUILD,
 				FGO_MAX_BUILD,
 

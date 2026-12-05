@@ -1,0 +1,61 @@
+from pathlib import Path
+import re
+import wave
+
+ROOT = Path(__file__).resolve().parents[1]
+CONTENT = (ROOT / "ThreeOneOSFive/ContentView.swift").read_text()
+DESIGN = (ROOT / "ThreeOneOSFive/views/DesignSystem.swift").read_text()
+BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
+PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
+
+# The constellation is decorative: it must render once, not schedule 10–30 redraws/sec.
+assert "TimelineView" not in BACKGROUND
+assert "drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)" in BACKGROUND
+
+# Tap and swipe are handled by one recognizer to avoid duplicate toggle callbacks.
+switch = DESIGN.split("private struct DraggablePatchSwitch: View {", 1)[1].split("struct PremiumPatchCard: View {", 1)[0]
+assert switch.count(".gesture(") == 1
+assert ".onTapGesture" not in switch
+assert "DragGesture(minimumDistance: 0)" in switch
+assert "requestEnabled(!displayedEnabled)" in switch
+assert ".accessibilityAction(.activate)" in switch
+
+# A running operation shows progress only on its own card; other cards stay stable and locked.
+assert "let isOperationLocked: Bool" in DESIGN
+assert "isBusy || isOperationLocked || !canStartAction" in DESIGN
+assert "isBusy ? 0.66 : (isOperationLocked || !canStartAction) ? 0.80 : 1" in DESIGN
+assert "isBusy: onlineCatalog.activeID == remote.id" in CONTENT
+assert "let busy = patchOperationBusy && activePatchID == item.uniqueID" in CONTENT
+assert "let locked = (patchOperationBusy || onlineCatalog.activeID != nil) && !busy" in CONTENT
+
+# The old variable-rate speech synthesizer is replaced by cached WAV players in the app bundle.
+assert "AVSpeechSynthesizer" not in CONTENT
+assert "private static var activationPlayer: AVAudioPlayer?" in CONTENT
+assert "private static var deactivationPlayer: AVAudioPlayer?" in CONTENT
+assert 'forResource: resource, withExtension: "wav", subdirectory: "Audio"' in CONTENT
+assert "PatchAudioFeedback.prepare()" in CONTENT
+assert '"patch_activated"' in CONTENT and '"patch_deactivated"' in CONTENT
+
+# Resource folder is part of the Xcode Copy Bundle Resources build phase.
+assert "A0D100000000000000000001 /* Audio */" in PROJECT
+assert "A0D200000000000000000001 /* Audio folder in Resources */" in PROJECT
+assert "A0D200000000000000000001," in PROJECT
+
+# Keep bundled audio small and valid (mono, 24 kHz PCM, under five seconds per cue).
+audio_dir = ROOT / "ThreeOneOSFive/Audio"
+expected = {"patch_activated.wav", "patch_deactivated.wav"}
+assert {path.name for path in audio_dir.iterdir()} == expected
+for name in sorted(expected):
+    with wave.open(str(audio_dir / name), "rb") as stream:
+        duration = stream.getnframes() / stream.getframerate()
+        assert stream.getnchannels() == 1, (name, stream.getnchannels())
+        assert stream.getframerate() == 24000, (name, stream.getframerate())
+        assert 0.5 <= duration <= 5.0, (name, duration)
+        assert stream.getsampwidth() == 2, (name, stream.getsampwidth())
+
+# No hard-coded saturated-red tab gradient remains in the feature palette.
+assert "Color(red: 1.00, green: 0.02, blue: 0.04)" not in CONTENT
+assert "Color(red: 0.55, green: 0.00, blue: 0.00)" not in CONTENT
+assert re.search(r"static let rgbRed = Color\(red: 0\.59, green: 0\.64, blue: 0\.73\)", DESIGN)
+
+print("UI smoothness, single-gesture toggles, audio resources, and neutral palette checks passed.")

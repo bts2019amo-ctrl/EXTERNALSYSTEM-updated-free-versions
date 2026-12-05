@@ -3,11 +3,11 @@ import UIKit
 import CryptoKit
 
 enum AppTheme {
-    // Superfícies neutras em grafite; os acentos de estado continuam reservados a feedback funcional.
+    // Superfícies neutras em grafite com acentos frios azul-acinzentados, sem vermelho.
     static let accent = Color(red: 0.36, green: 0.43, blue: 0.54)
     static let secondaryAccent = Color(red: 0.66, green: 0.68, blue: 0.72)
     static let cyberBlue = Color(red: 0.48, green: 0.56, blue: 0.68)
-    static let rgbRed = Color(red: 0.88, green: 0.08, blue: 0.12)
+    static let rgbRed = Color(red: 0.59, green: 0.64, blue: 0.73)
     // Mantido pelo nome legado; estados positivos usam azul, sem verde na UI.
     static let rgbGreen = Color(red: 0.30, green: 0.64, blue: 1.00)
     static let pageBackground = Color(red: 0.008, green: 0.009, blue: 0.011)
@@ -358,6 +358,7 @@ private struct DraggablePatchSwitch: View {
     let isEnabled: Bool
     let isPending: Bool
     let isBusy: Bool
+    let isOperationLocked: Bool
     let isAvailable: Bool
     let isDownloadable: Bool
     let isSpanish: Bool
@@ -366,7 +367,7 @@ private struct DraggablePatchSwitch: View {
     @State private var dragOffset: CGFloat = 0
 
     private var displayedEnabled: Bool { isEnabled || isPending }
-    private var isInteractive: Bool { !isBusy && isAvailable }
+    private var isInteractive: Bool { !isBusy && !isOperationLocked && isAvailable }
     private var stateTint: Color {
         if isPending { return AppTheme.secondaryAccent }
         if displayedEnabled { return color }
@@ -418,26 +419,33 @@ private struct DraggablePatchSwitch: View {
             }
             .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
             .gesture(
-                DragGesture(minimumDistance: 4)
+                DragGesture(minimumDistance: 0)
                     .onChanged { value in
-                        guard isInteractive, abs(value.translation.width) > abs(value.translation.height) else { return }
+                        guard isInteractive,
+                              abs(value.translation.width) > 4,
+                              abs(value.translation.width) > abs(value.translation.height) else { return }
                         dragOffset = min(travel, max(-travel, value.translation.width))
                     }
                     .onEnded { value in
                         let dx = value.translation.width
                         let dy = value.translation.height
                         withAnimation(.easeOut(duration: 0.10)) { dragOffset = 0 }
+                        guard isInteractive else { return }
+                        if abs(dx) < 10 && abs(dy) < 10 {
+                            requestEnabled(!displayedEnabled)
+                            return
+                        }
                         guard isInteractive, abs(dx) >= 15, abs(dx) > abs(dy) * 1.2 else { return }
                         requestEnabled(dx > 0)
-                    }
+                }
             )
-            .onTapGesture { requestEnabled(!displayedEnabled) }
             .animation(.easeInOut(duration: 0.10), value: displayedEnabled)
             .accessibilityElement(children: .ignore)
             .accessibilityLabel(name)
             .accessibilityValue(accessibilityState)
             .accessibilityHint(gestureHint)
             .accessibilityAddTraits(.isButton)
+            .accessibilityAction(.activate) { requestEnabled(!displayedEnabled) }
         }
         .frame(width: 74, height: 32)
         .opacity(isInteractive ? 1 : 0.58)
@@ -456,6 +464,7 @@ struct PremiumPatchCard: View {
     let isEnabled: Bool
     let isPending: Bool
     let isBusy: Bool
+    let isOperationLocked: Bool
     let isAvailable: Bool
     let isDownloadable: Bool
 	let isSpanish: Bool
@@ -506,13 +515,14 @@ struct PremiumPatchCard: View {
     }
     private var iconSize: CGFloat { previewURL == nil ? 38 : 40 }
 
-	init(name: String, target: String, color: Color, isEnabled: Bool, isPending: Bool, isBusy: Bool, isAvailable: Bool = true, isDownloadable: Bool = false, previewURL: String? = nil, isSpanish: Bool = false, metadata: String? = nil, detailsAction: (() -> Void)? = nil, action: @escaping () -> Void) {
+	init(name: String, target: String, color: Color, isEnabled: Bool, isPending: Bool, isBusy: Bool, isOperationLocked: Bool = false, isAvailable: Bool = true, isDownloadable: Bool = false, previewURL: String? = nil, isSpanish: Bool = false, metadata: String? = nil, detailsAction: (() -> Void)? = nil, action: @escaping () -> Void) {
         self.name = name
         self.target = target
         self.color = color
         self.isEnabled = isEnabled
         self.isPending = isPending
         self.isBusy = isBusy
+        self.isOperationLocked = isOperationLocked
         self.isAvailable = isAvailable
         self.isDownloadable = isDownloadable
 		self.previewURL = previewURL
@@ -575,7 +585,7 @@ struct PremiumPatchCard: View {
                 .frame(maxWidth: .infinity, alignment: .leading)
             }
             .buttonStyle(.plain)
-            .disabled(isBusy || !canStartAction)
+            .disabled(isBusy || isOperationLocked || !canStartAction)
 
             Spacer(minLength: 0)
 
@@ -607,6 +617,7 @@ struct PremiumPatchCard: View {
                     isEnabled: isEnabled,
                     isPending: isPending,
                     isBusy: isBusy,
+                    isOperationLocked: isOperationLocked,
                     isAvailable: canStartAction,
                     isDownloadable: isDownloadable && !isEnabled,
                     isSpanish: isSpanish,
@@ -622,7 +633,7 @@ struct PremiumPatchCard: View {
         .overlay(alignment: .leading) {
             CutCornerPlate(cut: 3).fill(stateTint).frame(width: 3, height: 34).padding(.leading, 0.5)
         }
-        .opacity((isBusy || !canStartAction) ? 0.66 : 1)
+        .opacity(isBusy ? 0.66 : (isOperationLocked || !canStartAction) ? 0.80 : 1)
     }
 
     private var fallbackIcon: some View {

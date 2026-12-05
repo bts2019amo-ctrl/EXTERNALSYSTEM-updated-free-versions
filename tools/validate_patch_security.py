@@ -164,13 +164,15 @@ def main() -> int:
             and 'Image(systemName: "gearshape.fill")' in view
             and not any(old in view for old in ('RYUMA EXTERNAL AI', 'RYUMA EXTERNAL')),
             "dashboard uses the requested EXTERNAL SYSTEM header, reference avatar and settings gear")
-    require('AVSpeechSynthesizer()' in view
-            and 'AVSpeechSynthesisVoice(language: "pt-BR")' in view
-            and 'announce("Opção ativada"' in view
-            and 'announce("Opção desativada"' in view
+    require('AVAudioPlayer(contentsOf: url)' in view
+            and 'subdirectory: "Audio"' in view
+            and 'activationPlayer = makePlayer(named: "patch_activated")' in view
+            and 'deactivationPlayer = makePlayer(named: "patch_deactivated")' in view
+            and 'PatchAudioFeedback.bypassActivated()' in view
+            and 'PatchAudioFeedback.originalRestored()' in view
             and 'feedback.impactOccurred(intensity: 0.78)' in view
             and 'if message.hasPrefix("ATIVO")' in view,
-            "successful patch activation and restoration provide Brazilian speech and haptic feedback")
+            "successful patch activation and restoration provide cached Brazilian WAV voice and haptic feedback")
     require('isBusy: onlineCatalog.isRefreshing' not in view and 'LazyVStack(spacing: 10)' in view,
             "background catalog refresh does not dim the whole options list; rows are lazy-rendered")
     require('modeSelectionButton' not in view
@@ -261,13 +263,15 @@ def main() -> int:
             and project_settings.count("MARKETING_VERSION = 5.0.11;") == 2,
             "both Xcode configurations generate the new version/build")
     require("TutorialsView.swift in Sources" in project_settings
-            and "Tutorials folder in Resources" in project_settings,
-            "Xcode compiles TutorialsView and copies the Tutorials folder into the app bundle")
+            and "Tutorials folder in Resources" in project_settings
+            and "Audio folder in Resources" in project_settings,
+            "Xcode compiles TutorialsView and copies tutorials and audio folders into the app bundle")
     design = read("ThreeOneOSFive/views/DesignSystem.swift")
-    require('DragGesture(minimumDistance: 4)' in design
+    require('DragGesture(minimumDistance: 0)' in design
             and 'Arraste para a esquerda' in design
-            and 'Arraste para a direita' in design,
-            "patch cards retain a real draggable switch")
+            and 'Arraste para a direita' in design
+            and '.accessibilityAction(.activate)' in design,
+            "patch cards retain a single accessible gesture for both tap and drag")
 
     anti = read("ThreeOneOSFive/helpers/AntiCrack.swift")
     resource_tests = read("tools/validate_ipa_resources.py")

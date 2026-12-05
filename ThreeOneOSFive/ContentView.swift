@@ -65,11 +65,11 @@ struct ContentView: View {
 
         var gradientColors: [Color] {
             switch self {
-            case .cache: return [AppTheme.accent, Color(red: 0.30, green: 0.00, blue: 0.00)]
-            case .avatar: return [AppTheme.secondaryAccent, Color(red: 0.42, green: 0.00, blue: 0.00)]
+            case .cache: return [AppTheme.accent, Color(red: 0.12, green: 0.15, blue: 0.20)]
+            case .avatar: return [AppTheme.secondaryAccent, Color(red: 0.20, green: 0.23, blue: 0.29)]
             case .skin: return [AppTheme.cyberBlue, Color(red: 0.03, green: 0.04, blue: 0.14)]
-            case .external: return [AppTheme.accent, Color(red: 0.55, green: 0.00, blue: 0.00)]
-            case .hologram: return [Color(red: 1.00, green: 0.02, blue: 0.04), Color(red: 0.34, green: 0.00, blue: 0.01)]
+            case .external: return [AppTheme.accent, Color(red: 0.12, green: 0.18, blue: 0.24)]
+            case .hologram: return [AppTheme.cyberBlue, Color(red: 0.17, green: 0.22, blue: 0.30)]
             }
         }
     }
@@ -390,6 +390,7 @@ struct ContentView: View {
         }
         .onAppear {
             // Migrate installations that previously persisted automatic patch mode.
+            PatchAudioFeedback.prepare()
             UserDefaults.standard.set(false, forKey: "filzaBypass.automaticPatchMode")
             restorePersistedPatchIDs()
             patchStore.reload()
@@ -480,7 +481,8 @@ struct ContentView: View {
                             color: AppTheme.accent,
                             isEnabled: onlineCatalog.isEnabled(remote),
                             isPending: false,
-                            isBusy: onlineCatalog.activeID != nil || patchOperationBusy,
+                            isBusy: onlineCatalog.activeID == remote.id,
+                            isOperationLocked: patchOperationBusy || (onlineCatalog.activeID != nil && onlineCatalog.activeID != remote.id),
                             isAvailable: false,
                             isDownloadable: true,
                             previewURL: remote.img,
@@ -555,7 +557,8 @@ struct ContentView: View {
     private func patchCardView(for item: PatchLibraryItem) -> some View {
         let isPending = false
         let enabled = isPatchApplied(item)
-        let busy = patchOperationBusy || onlineCatalog.activeID != nil
+        let busy = patchOperationBusy && activePatchID == item.uniqueID
+        let locked = (patchOperationBusy || onlineCatalog.activeID != nil) && !busy
         let remote = remoteCatalogItem(for: item)
         PremiumPatchCard(
             name: remote?.name ?? item.displayName,
@@ -564,6 +567,7 @@ struct ContentView: View {
             isEnabled: enabled,
             isPending: isPending,
             isBusy: busy,
+            isOperationLocked: locked,
             isAvailable: enabled || isPackageAvailable(item),
             previewURL: remote?.img,
             metadata: item.isLocked ? "Protegido · desbloqueio necessário" : "Schema \(item.summary.schemaVersion) · pacote verificado",
@@ -1051,30 +1055,43 @@ private struct PatchDetailsData: Identifiable {
     let source: String
     let isProtected: Bool
 }
+@MainActor
 private enum PatchAudioFeedback {
-    private static let synthesizer = AVSpeechSynthesizer()
+    private static var activationPlayer: AVAudioPlayer?
+    private static var deactivationPlayer: AVAudioPlayer?
+    private static var didPrepare = false
+
+    static func prepare() {
+        guard !didPrepare else { return }
+        didPrepare = true
+        activationPlayer = makePlayer(named: "patch_activated")
+        deactivationPlayer = makePlayer(named: "patch_deactivated")
+    }
 
     static func bypassActivated() {
-        announce("Opção ativada", pitch: 1.02, impact: .rigid)
+        play(activationPlayer, impact: .rigid)
     }
 
     static func originalRestored() {
-        announce("Opção desativada", pitch: 0.94, impact: .soft)
+        play(deactivationPlayer, impact: .soft)
     }
 
-    private static func announce(_ phrase: String, pitch: Float, impact: UIImpactFeedbackGenerator.FeedbackStyle) {
-        let feedback = UIImpactFeedbackGenerator(style: impact)
+    private static func makePlayer(named resource: String) -> AVAudioPlayer? {
+        guard let url = Bundle.main.url(forResource: resource, withExtension: "wav", subdirectory: "Audio"),
+              let player = try? AVAudioPlayer(contentsOf: url) else { return nil }
+        player.volume = 0.92
+        player.prepareToPlay()
+        return player
+    }
+
+    private static func play(_ player: AVAudioPlayer?, impact style: UIImpactFeedbackGenerator.FeedbackStyle) {
+        let feedback = UIImpactFeedbackGenerator(style: style)
         feedback.prepare()
         feedback.impactOccurred(intensity: 0.78)
 
-        let utterance = AVSpeechUtterance(string: phrase)
-        utterance.voice = AVSpeechSynthesisVoice(language: "pt-BR")
-        utterance.rate = AVSpeechUtteranceDefaultSpeechRate * 0.92
-        utterance.pitchMultiplier = pitch
-        utterance.volume = 0.92
-        utterance.preUtteranceDelay = 0.08
-
-        synthesizer.stopSpeaking(at: .immediate)
-        synthesizer.speak(utterance)
+        guard let player else { return }
+        if player.isPlaying { player.stop() }
+        player.currentTime = 0
+        player.play()
     }
 }
