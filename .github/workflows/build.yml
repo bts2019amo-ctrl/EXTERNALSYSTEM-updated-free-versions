@@ -157,15 +157,19 @@ jobs:
         run: |
           set -euo pipefail
           APP_PATH="${{ steps.app.outputs.app_path }}"
+          SOURCE_PLIST="ThreeOneOSFive/Info.plist"
           DISPLAY_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$APP_PATH/Info.plist")
           SHORT_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$APP_PATH/Info.plist")
           BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$APP_PATH/Info.plist")
-          if [ "$DISPLAY_NAME" != "Calculadora" ]; then
-            echo "Nome de exibição inesperado: $DISPLAY_NAME"
+          EXPECTED_DISPLAY_NAME=$(/usr/libexec/PlistBuddy -c "Print :CFBundleDisplayName" "$SOURCE_PLIST")
+          EXPECTED_SHORT_VERSION=$(/usr/libexec/PlistBuddy -c "Print :CFBundleShortVersionString" "$SOURCE_PLIST")
+          EXPECTED_BUILD_NUMBER=$(/usr/libexec/PlistBuddy -c "Print :CFBundleVersion" "$SOURCE_PLIST")
+          if [ "$DISPLAY_NAME" != "$EXPECTED_DISPLAY_NAME" ]; then
+            echo "Nome de exibição divergente: esperado '$EXPECTED_DISPLAY_NAME', encontrado '$DISPLAY_NAME'"
             exit 1
           fi
-          if [ "$SHORT_VERSION" != "5.0.11" ] || [ "$BUILD_NUMBER" != "22" ]; then
-            echo "Versão/build não atualizados: $SHORT_VERSION ($BUILD_NUMBER)"
+          if [ "$SHORT_VERSION" != "$EXPECTED_SHORT_VERSION" ] || [ "$BUILD_NUMBER" != "$EXPECTED_BUILD_NUMBER" ]; then
+            echo "Versão/build divergentes: esperado $EXPECTED_SHORT_VERSION ($EXPECTED_BUILD_NUMBER), encontrado $SHORT_VERSION ($BUILD_NUMBER)"
             exit 1
           fi
 
