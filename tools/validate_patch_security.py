@@ -267,11 +267,15 @@ def main() -> int:
             and "Audio folder in Resources" in project_settings,
             "Xcode compiles TutorialsView and copies tutorials and audio folders into the app bundle")
     design = read("ThreeOneOSFive/views/DesignSystem.swift")
-    require('DragGesture(minimumDistance: 0)' in design
-            and 'Arraste para a esquerda' in design
-            and 'Arraste para a direita' in design
-            and '.accessibilityAction(.default)' in design,
-            "patch cards retain a single accessible gesture for both tap and drag")
+    patch_card = between(design, "struct PremiumPatchCard: View {", "private struct CachedPatchIcon")
+    require('Button(action: action)' in patch_card
+            and 'private var selectionIndicator: some View' in patch_card
+            and 'Image(systemName: "checkmark")' in patch_card
+            and '.accessibilityAction(.default)' in patch_card
+            and 'AngularGradient(' in patch_card
+            and 'accessibilityReduceMotion' in patch_card
+            and 'private struct DraggablePatchSwitch' not in design,
+            "patch cards toggle accessibly on tap with a circular indicator and reduced-motion animated border")
 
     anti = read("ThreeOneOSFive/helpers/AntiCrack.swift")
     resource_tests = read("tools/validate_ipa_resources.py")

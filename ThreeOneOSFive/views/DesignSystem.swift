@@ -353,110 +353,6 @@ private struct CutCornerPlate: Shape {
     }
 }
 
-private struct DraggablePatchSwitch: View {
-    let name: String
-    let isEnabled: Bool
-    let isPending: Bool
-    let isBusy: Bool
-    let isOperationLocked: Bool
-    let isAvailable: Bool
-    let isDownloadable: Bool
-    let isSpanish: Bool
-    let color: Color
-    let action: () -> Void
-    @State private var dragOffset: CGFloat = 0
-
-    private var displayedEnabled: Bool { isEnabled || isPending }
-    private var isInteractive: Bool { !isBusy && !isOperationLocked && isAvailable }
-    private var stateTint: Color {
-        if isPending { return AppTheme.secondaryAccent }
-        if displayedEnabled { return color }
-        return isAvailable ? color.opacity(0.78) : Color.white.opacity(0.40)
-    }
-    private var accessibilityState: String {
-        if isPending { return isSpanish ? "En espera" : "Aguardando" }
-        return displayedEnabled
-            ? (isSpanish ? "Activado" : "Ativado")
-            : (isSpanish ? "Desactivado" : "Desativado")
-    }
-    private var gestureHint: String {
-        displayedEnabled
-            ? (isSpanish ? "Desliza a la izquierda para desactivar" : "Arraste para a esquerda para desativar")
-            : (isSpanish ? "Desliza a la derecha para activar" : "Arraste para a direita para ativar")
-    }
-
-    var body: some View {
-        GeometryReader { proxy in
-            let travel = max(4, proxy.size.width - 28)
-            ZStack(alignment: .leading) {
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .fill(AppTheme.controlSurface)
-                RoundedRectangle(cornerRadius: 10, style: .continuous)
-                    .stroke(stateTint.opacity(displayedEnabled ? 0.82 : 0.38), lineWidth: 1)
-                HStack {
-                    if displayedEnabled {
-                        Text(isSpanish ? "SÍ" : "SIM")
-                        Spacer(minLength: 0)
-                    } else {
-                        Spacer(minLength: 0)
-                        Text("NO")
-                    }
-                }
-                .font(.system(size: 7, weight: .black, design: .monospaced))
-                .foregroundStyle(stateTint.opacity(0.82))
-                .padding(.horizontal, 8)
-                .allowsHitTesting(false)
-                Circle()
-                    .fill(stateTint)
-                    .frame(width: 22, height: 22)
-                    .overlay {
-                        Image(systemName: displayedEnabled ? "checkmark" : "chevron.right")
-                            .font(.system(size: 9, weight: .black))
-                            .foregroundStyle(AppTheme.pageBackground)
-                    }
-                    .offset(x: min(travel, max(3, (displayedEnabled ? travel : 3) + dragOffset)))
-                    .allowsHitTesting(false)
-            }
-            .contentShape(RoundedRectangle(cornerRadius: 10, style: .continuous))
-            .gesture(
-                DragGesture(minimumDistance: 0)
-                    .onChanged { value in
-                        guard isInteractive,
-                              abs(value.translation.width) > 4,
-                              abs(value.translation.width) > abs(value.translation.height) else { return }
-                        dragOffset = min(travel, max(-travel, value.translation.width))
-                    }
-                    .onEnded { value in
-                        let dx = value.translation.width
-                        let dy = value.translation.height
-                        withAnimation(.easeOut(duration: 0.10)) { dragOffset = 0 }
-                        guard isInteractive else { return }
-                        if abs(dx) < 10 && abs(dy) < 10 {
-                            requestEnabled(!displayedEnabled)
-                            return
-                        }
-                        guard isInteractive, abs(dx) >= 15, abs(dx) > abs(dy) * 1.2 else { return }
-                        requestEnabled(dx > 0)
-                }
-            )
-            .animation(.easeInOut(duration: 0.10), value: displayedEnabled)
-            .accessibilityElement(children: .ignore)
-            .accessibilityLabel(name)
-            .accessibilityValue(accessibilityState)
-            .accessibilityHint(gestureHint)
-            .accessibilityAddTraits(.isButton)
-            .accessibilityAction(.default) { requestEnabled(!displayedEnabled) }
-        }
-        .frame(width: 74, height: 32)
-        .opacity(isInteractive ? 1 : 0.58)
-    }
-
-    private func requestEnabled(_ requested: Bool) {
-        guard isInteractive, requested != displayedEnabled else { return }
-        action()
-    }
-}
-
 struct PremiumPatchCard: View {
     let name: String
     let target: String
@@ -472,8 +368,12 @@ struct PremiumPatchCard: View {
 	let metadata: String?
 	let detailsAction: (() -> Void)?
 	let action: () -> Void
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+	@State private var borderPhase = 0.0
 
     private var canStartAction: Bool { isAvailable || isDownloadable || isEnabled || isPending }
+    private var displayedEnabled: Bool { isEnabled || isPending }
+    private var isInteractive: Bool { !isBusy && !isOperationLocked && canStartAction }
     private var displayName: String {
         name.split(separator: " ").map { part in
             let word = String(part)
@@ -513,7 +413,8 @@ struct PremiumPatchCard: View {
         if !isAvailable { return isSpanish ? "NO DISPONIBLE" : "INDISPONÍVEL" }
         return isSpanish ? "LISTO" : "PRONTO"
     }
-    private var iconSize: CGFloat { previewURL == nil ? 38 : 40 }
+    private var iconSize: CGFloat { 54 }
+	private let cardShape = RoundedRectangle(cornerRadius: 21, style: .continuous)
 
 	init(name: String, target: String, color: Color, isEnabled: Bool, isPending: Bool, isBusy: Bool, isOperationLocked: Bool = false, isAvailable: Bool = true, isDownloadable: Bool = false, previewURL: String? = nil, isSpanish: Bool = false, metadata: String? = nil, detailsAction: (() -> Void)? = nil, action: @escaping () -> Void) {
         self.name = name
@@ -533,108 +434,128 @@ struct PremiumPatchCard: View {
     }
 
     var body: some View {
-        HStack(spacing: 9) {
-            Button(action: action) {
-                HStack(spacing: 9) {
-                    ZStack {
-                        CutCornerPlate(cut: 10).fill(stateTint.opacity(0.14))
-                        if isBusy {
-                            ProgressView().tint(stateTint)
-                        } else if let previewURL, let url = URL(string: previewURL) {
-                            CachedPatchIcon(url: url) {
-                                fallbackIcon
-                            }
-                            .frame(width: iconSize, height: iconSize)
-                            .clipShape(CutCornerPlate(cut: 10))
-                        } else {
-                            fallbackIcon
-                        }
-                        CutCornerPlate(cut: 10).stroke(stateTint.opacity(0.42), lineWidth: 1)
-                    }
-                    .frame(width: iconSize, height: iconSize)
-                    .accessibilityHidden(true)
-
-                    VStack(alignment: .leading, spacing: 3) {
-                        Text(displayTarget)
-                            .font(.system(size: 7, weight: .black, design: .monospaced))
-                            .tracking(0.55)
-                            .foregroundStyle(color)
-                            .lineLimit(1)
-                        Text(displayName)
-                            .font(.system(size: 16, weight: .bold, design: .rounded))
-                            .foregroundStyle(.white)
-                            .lineLimit(2)
-                            .multilineTextAlignment(.leading)
-                            .minimumScaleFactor(0.75)
-	                        Text(isPending
-                             ? (isSpanish ? "SELECCIÓN PREPARADA" : "SELEÇÃO PREPARADA")
-                             : (isDownloadable && !isEnabled ? (isSpanish ? "PAQUETE REMOTO" : "PACOTE REMOTO") : (isSpanish ? "MÓDULO DE JUEGO" : "MÓDULO DE JOGO")))
-                            .font(.system(size: 7, weight: .bold, design: .monospaced))
-                            .tracking(0.2)
-                            .foregroundStyle(.white.opacity(0.45))
-                            .lineLimit(1)
-						if let metadata, !metadata.isEmpty {
-							Text(metadata)
-								.font(.system(size: 8, weight: .medium, design: .monospaced))
-								.foregroundStyle(.white.opacity(0.38))
-								.lineLimit(1)
-						}
-                    }
-                    .frame(maxWidth: .infinity, alignment: .leading)
-                }
-                .frame(maxWidth: .infinity, alignment: .leading)
-            }
-            .buttonStyle(.plain)
-            .disabled(isBusy || isOperationLocked || !canStartAction)
-
-            Spacer(minLength: 0)
-
-			VStack(alignment: .trailing, spacing: 4) {
-				if let detailsAction {
-					Button(action: detailsAction) {
-						Image(systemName: "info.circle")
-							.font(.system(size: 13, weight: .semibold))
-							.foregroundStyle(.white.opacity(0.62))
+		Button(action: action) {
+			HStack(spacing: 14) {
+				ZStack {
+					RoundedRectangle(cornerRadius: 16, style: .continuous)
+						.fill(AppTheme.controlSurface)
+					if isBusy {
+						ProgressView().tint(stateTint)
+					} else if let previewURL, let url = URL(string: previewURL) {
+						CachedPatchIcon(url: url) { fallbackIcon }
+							.frame(width: iconSize, height: iconSize)
+							.clipShape(RoundedRectangle(cornerRadius: 14, style: .continuous))
+					} else {
+						fallbackIcon
 					}
-					.buttonStyle(.plain)
-					.accessibilityLabel("Ver detalhes de \(displayName)")
+					RoundedRectangle(cornerRadius: 16, style: .continuous)
+						.stroke(Color.white.opacity(0.12), lineWidth: 0.8)
 				}
-				Text(stateLabel)
-                    .font(.system(size: 7, weight: .black, design: .monospaced))
-                    .tracking(0.25)
-                    .foregroundStyle(stateTint)
-                    .lineLimit(1)
-                    .padding(.horizontal, 6)
-                    .padding(.vertical, 3)
-                    .background(stateTint.opacity(0.12), in: Capsule())
-                Text(isDownloadable && !isEnabled ? (isSpanish ? "DESCARGAR" : "BAIXAR") : ((isEnabled || isPending) ? "DESATIVAR" : "ATIVAR"))
-                    .font(.system(size: 7, weight: .black, design: .monospaced))
-                    .tracking(0.2)
-                    .foregroundStyle(.white.opacity(0.58))
-                    .lineLimit(1)
-                DraggablePatchSwitch(
-                    name: displayName,
-                    isEnabled: isEnabled,
-                    isPending: isPending,
-                    isBusy: isBusy,
-                    isOperationLocked: isOperationLocked,
-                    isAvailable: canStartAction,
-                    isDownloadable: isDownloadable && !isEnabled,
-                    isSpanish: isSpanish,
-                    color: color,
-                    action: action
-                )
-            }
-            .frame(width: 74)
-        }
-        .padding(10)
-        .background(AppTheme.panelGradient, in: CutCornerPlate(cut: 18))
-        .overlay(CutCornerPlate(cut: 18).stroke(stateTint.opacity(isEnabled || isPending ? 0.68 : 0.24), lineWidth: 1))
-        .overlay(alignment: .leading) {
-            CutCornerPlate(cut: 3).fill(stateTint).frame(width: 3, height: 34).padding(.leading, 0.5)
-        }
-        .opacity(isBusy ? 0.66 : (isOperationLocked || !canStartAction) ? 0.80 : 1)
+				.frame(width: iconSize, height: iconSize)
+				.accessibilityHidden(true)
+
+				VStack(alignment: .leading, spacing: 5) {
+					Text(displayName)
+						.font(.system(size: 16, weight: .bold, design: .rounded))
+						.foregroundStyle(.white)
+						.lineLimit(2)
+						.multilineTextAlignment(.leading)
+						.minimumScaleFactor(0.78)
+					Text(displayTarget)
+						.font(.system(size: 10, weight: .black, design: .rounded))
+						.tracking(1.2)
+						.foregroundStyle(stateTint.opacity(0.95))
+						.lineLimit(1)
+					if let metadata, !metadata.isEmpty {
+						Text(metadata)
+							.font(.system(size: 9, weight: .medium, design: .rounded))
+							.foregroundStyle(.white.opacity(0.46))
+							.lineLimit(1)
+					}
+				}
+				.frame(maxWidth: .infinity, alignment: .leading)
+
+				selectionIndicator
+			}
+			.padding(.horizontal, 14)
+			.padding(.vertical, 12)
+			.frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
+			.background(Color(red: 0.018, green: 0.020, blue: 0.025), in: cardShape)
+			.overlay(cardShape.stroke(Color.white.opacity(0.11), lineWidth: 0.85))
+			.overlay {
+				cardShape
+					.stroke(rotatingBorder, lineWidth: 1.55)
+					.mask(cardShape.stroke(lineWidth: 1.8))
+					.opacity(isEnabled || isPending ? 0.98 : 0.70)
+					.allowsHitTesting(false)
+			}
+			.shadow(color: stateTint.opacity(displayedEnabled ? 0.12 : 0.045), radius: 10, y: 3)
+		}
+		.buttonStyle(.plain)
+		.disabled(!isInteractive)
+		.opacity(isBusy ? 0.72 : (isOperationLocked || !canStartAction) ? 0.76 : 1)
+		.accessibilityLabel(displayName)
+		.accessibilityValue(stateLabel)
+		.accessibilityHint(isInteractive ? (displayedEnabled ? "Toque para desativar este patch" : "Toque para ativar este patch") : "Patch indisponível no momento")
+		.accessibilityAddTraits(.isButton)
+		.accessibilityAction(.default) { if isInteractive { action() } }
+		.contextMenu {
+			if let detailsAction {
+				Button(action: detailsAction) {
+					Label("Ver detalhes", systemImage: "info.circle")
+				}
+			}
+		}
+		.onAppear {
+			guard !reduceMotion else { return }
+			withAnimation(.linear(duration: 8).repeatForever(autoreverses: false)) {
+				borderPhase = 360
+			}
+		}
     }
+
+	private var rotatingBorder: AngularGradient {
+		AngularGradient(
+			gradient: Gradient(colors: [
+				Color.clear,
+				AppTheme.accent.opacity(0.18),
+				AppTheme.secondaryAccent.opacity(0.92),
+				Color.white.opacity(0.36),
+				AppTheme.accent.opacity(0.16),
+				Color.clear
+			]),
+			center: .center,
+			startAngle: .degrees(borderPhase),
+			endAngle: .degrees(borderPhase + 360)
+		)
+	}
+
+	private var selectionIndicator: some View {
+		ZStack {
+			Circle()
+				.fill(displayedEnabled ? stateTint.opacity(0.18) : Color.clear)
+			Circle()
+				.stroke(stateTint.opacity(displayedEnabled ? 0.95 : 0.62), lineWidth: displayedEnabled ? 2.2 : 1.8)
+			if isBusy {
+				ProgressView().tint(stateTint).scaleEffect(0.78)
+			} else if isPending {
+				Image(systemName: "clock.fill")
+					.font(.system(size: 11, weight: .bold))
+					.foregroundStyle(stateTint)
+			} else if displayedEnabled {
+				Image(systemName: "checkmark")
+					.font(.system(size: 12, weight: .black))
+					.foregroundStyle(stateTint)
+			} else if !canStartAction {
+				Image(systemName: "lock.fill")
+					.font(.system(size: 10, weight: .semibold))
+					.foregroundStyle(.white.opacity(0.55))
+			}
+		}
+		.frame(width: 29, height: 29)
+		.padding(.horizontal, 2)
+		.accessibilityHidden(true)
+	}
 
     private var fallbackIcon: some View {
         Group {

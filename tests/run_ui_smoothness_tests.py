@@ -13,18 +13,25 @@ CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 assert "TimelineView" not in BACKGROUND
 assert "drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)" in BACKGROUND
 
-# Tap and swipe are handled by one recognizer to avoid duplicate toggle callbacks.
-switch = DESIGN.split("private struct DraggablePatchSwitch: View {", 1)[1].split("struct PremiumPatchCard: View {", 1)[0]
-assert switch.count(".gesture(") == 1
-assert ".onTapGesture" not in switch
-assert "DragGesture(minimumDistance: 0)" in switch
-assert "requestEnabled(!displayedEnabled)" in switch
-assert ".accessibilityAction(.default)" in switch
+# The whole dark card toggles on tap and uses a circular selection indicator instead of a slider.
+assert "private struct DraggablePatchSwitch" not in DESIGN
+card = DESIGN.split("struct PremiumPatchCard: View {", 1)[1].split("private struct CachedPatchIcon", 1)[0]
+assert "Button(action: action)" in card
+assert "private var isInteractive: Bool { !isBusy && !isOperationLocked && canStartAction }" in card
+assert "private var selectionIndicator: some View" in card
+assert ".frame(width: 29, height: 29)" in card
+assert "Image(systemName: \"checkmark\")" in card
+assert ".accessibilityAction(.default)" in card
+assert "Toque para desativar este patch" in card
+assert "Toque para ativar este patch" in card
+assert "RoundedRectangle(cornerRadius: 21, style: .continuous)" in card
+assert "AngularGradient(" in card and "repeatForever(autoreverses: false)" in card
+assert "accessibilityReduceMotion" in card
 
 # A running operation shows progress only on its own card; other cards stay stable and locked.
 assert "let isOperationLocked: Bool" in DESIGN
-assert "isBusy || isOperationLocked || !canStartAction" in DESIGN
-assert "isBusy ? 0.66 : (isOperationLocked || !canStartAction) ? 0.80 : 1" in DESIGN
+assert ".disabled(!isInteractive)" in card
+assert ".opacity(isBusy ? 0.72 : (isOperationLocked || !canStartAction) ? 0.76 : 1)" in card
 assert "isBusy: onlineCatalog.activeID == remote.id" in CONTENT
 assert "let busy = patchOperationBusy && activePatchID == item.uniqueID" in CONTENT
 assert "let locked = (patchOperationBusy || onlineCatalog.activeID != nil) && !busy" in CONTENT
@@ -70,4 +77,4 @@ assert "Color(red: 1.00, green: 0.02, blue: 0.04)" not in CONTENT
 assert "Color(red: 0.55, green: 0.00, blue: 0.00)" not in CONTENT
 assert re.search(r"static let rgbRed = Color\(red: 0\.59, green: 0\.64, blue: 0\.73\)", DESIGN)
 
-print("UI smoothness, prefetched icon thumbnails, single-gesture toggles, audio resources, and neutral palette checks passed.")
+print("UI smoothness, circular patch cards, animated dark borders, prefetched icons, audio resources, and neutral palette checks passed.")
