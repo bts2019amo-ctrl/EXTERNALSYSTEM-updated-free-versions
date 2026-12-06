@@ -14,7 +14,8 @@ from pathlib import Path
 ROOT = Path(__file__).resolve().parents[1]
 ANTICRACK = ROOT / "ThreeOneOSFive/helpers/AntiCrack.swift"
 PNG_SIGNATURE = b"\x89PNG\r\n\x1a\n"
-LOGIN_GIF_PATH = "Resources/LoginAnimeAvatar.gif"
+LOGIN_GIF_SOURCE_PATH = "Resources/LoginAnimeAvatar.gif"
+LOGIN_GIF_BUNDLE_NAME = "LoginAnimeAvatar.gif"
 APPROVED_TUTORIAL_SHA256 = {
     "Tutorials/tutorial_error_banner.jpg": "66acbea6c9a19551b0e19ca4f5e02b8c6e769a29240601b1312d44be2f9711fd",
     "Tutorials/tutorial_ffth_banner.jpg": "2b702af53bcf03d29e46fcee4fbea43283802ec27bdbf64767138bb2ce30693f",
@@ -206,11 +207,11 @@ def validate_source() -> None:
         if not min_size <= len(data) <= max_size:
             print(f"WARN size outside reference range (runtime logs only): {relative_path} ({len(data)} bytes)")
         print(f"OK source: {relative_path} ({len(data)} bytes)")
-    login_gif = ROOT / "ThreeOneOSFive" / LOGIN_GIF_PATH
+    login_gif = ROOT / "ThreeOneOSFive" / LOGIN_GIF_SOURCE_PATH
     if not login_gif.is_file():
-        raise ValueError("login avatar GIF missing from source: " + LOGIN_GIF_PATH)
-    validate_animated_login_gif(login_gif.read_bytes(), "source/" + LOGIN_GIF_PATH)
-    print(f"OK source: {LOGIN_GIF_PATH} (animated GIF)")
+        raise ValueError("login avatar GIF missing from source: " + LOGIN_GIF_SOURCE_PATH)
+    validate_animated_login_gif(login_gif.read_bytes(), "source/" + LOGIN_GIF_SOURCE_PATH)
+    print(f"OK source: {LOGIN_GIF_SOURCE_PATH} (animated GIF)")
 
 
 def validate_ipa(ipa_path: Path) -> None:
@@ -237,13 +238,13 @@ def validate_ipa(ipa_path: Path) -> None:
                     raise ValueError("PNG pixels differ from approved Filza source: " + relative_path)
             if not min_size <= len(data) <= max_size:
                 print(f"WARN size outside reference range (runtime logs only): {relative_path} ({len(data)} bytes)")
-            print(f"OK IPA: {relative_path} ({len(data)} bytes)")
+        print(f"OK IPA: {relative_path} ({len(data)} bytes)")
         try:
-            login_gif = archive.read(app_prefix + LOGIN_GIF_PATH)
+            login_gif = archive.read(app_prefix + LOGIN_GIF_BUNDLE_NAME)
         except KeyError as exc:
-            raise ValueError("login avatar GIF missing from IPA: " + LOGIN_GIF_PATH) from exc
-        validate_animated_login_gif(login_gif, "IPA/" + LOGIN_GIF_PATH)
-        print(f"OK IPA: {LOGIN_GIF_PATH} (animated GIF)")
+            raise ValueError("login avatar GIF missing from IPA: " + LOGIN_GIF_BUNDLE_NAME) from exc
+        validate_animated_login_gif(login_gif, "IPA/" + LOGIN_GIF_BUNDLE_NAME)
+        print(f"OK IPA: {LOGIN_GIF_BUNDLE_NAME} (animated GIF)")
 
 
 def main() -> int:
