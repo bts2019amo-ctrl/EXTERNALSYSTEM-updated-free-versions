@@ -3,18 +3,17 @@ import UIKit
 import CryptoKit
 
 enum AppTheme {
-    // Superfícies neutras em grafite com acentos frios azul-acinzentados, sem vermelho.
-    static let accent = Color(red: 0.36, green: 0.43, blue: 0.54)
-    static let secondaryAccent = Color(red: 0.66, green: 0.68, blue: 0.72)
-    static let cyberBlue = Color(red: 0.48, green: 0.56, blue: 0.68)
-    static let rgbRed = Color(red: 0.59, green: 0.64, blue: 0.73)
-    // Mantido pelo nome legado; estados positivos usam azul, sem verde na UI.
-    static let rgbGreen = Color(red: 0.30, green: 0.64, blue: 1.00)
+	// Identidade geral vermelho-rubi sobre superfícies pretas.
+	static let accent = Color(red: 0.72, green: 0.025, blue: 0.085)
+	static let secondaryAccent = Color(red: 1.00, green: 0.22, blue: 0.30)
+	static let cyberBlue = Color(red: 0.50, green: 0.012, blue: 0.060)
+	static let rgbRed = Color(red: 0.94, green: 0.035, blue: 0.12)
+	static let rgbGreen = Color(red: 0.88, green: 0.075, blue: 0.16)
     static let pageBackground = Color(red: 0.008, green: 0.009, blue: 0.011)
     static let consoleBackground = Color(red: 0.020, green: 0.021, blue: 0.024)
     static let referenceCard = Color(red: 0.040, green: 0.041, blue: 0.045)
     static let controlSurface = Color(red: 0.068, green: 0.070, blue: 0.075)
-    static let rgbGradient = LinearGradient(colors: [Color(red: 0.18, green: 0.19, blue: 0.21), Color(red: 0.085, green: 0.088, blue: 0.095)], startPoint: .leading, endPoint: .trailing)
+	static let rgbGradient = LinearGradient(colors: [Color(red: 0.46, green: 0.012, blue: 0.055), Color(red: 0.085, green: 0.008, blue: 0.018)], startPoint: .leading, endPoint: .trailing)
     static let panelGradient = LinearGradient(colors: [referenceCard, consoleBackground], startPoint: .topLeading, endPoint: .bottomTrailing)
     static let signalEdge = LinearGradient(colors: [Color.white.opacity(0.16), Color.white.opacity(0.04), Color.white.opacity(0.12)], startPoint: .leading, endPoint: .trailing)
     static let pageInset: CGFloat = 16

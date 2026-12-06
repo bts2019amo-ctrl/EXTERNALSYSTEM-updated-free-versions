@@ -150,20 +150,22 @@ def main() -> int:
             and 'ForEach(GameTab.allCases' in view
             and not any(old in view for old in ('case ffNormal =', 'case ffMax =', 'case ap =', 'case textures =', 'case others =')),
             "dashboard renders only the five requested PatchHub categories")
-    require('isMenuExpanded.toggle()' in view
-            and 'line.3.horizontal' in view
-            and 'Text("CATEGORIAS")' in view
+    require('private var drawerHandle: some View' in view
+            and 'private var categoryDrawer: some View' in view
+            and 'Puxe para abrir as categorias' in view
+            and 'DragGesture(minimumDistance: 8)' in view
+            and 'width: min(280, max(220, geometry.size.width - 64))' in view
+            and 'ForEach(GameTab.allCases' in view
             and 'selectedGameTab = tab' in view
             and 'selectedMainPage = 1' in view
             and 'TutorialsView()' in view
             and 'showSettings = true' in view,
-            "expanding menu contains five categories, Tutorials and Settings")
-    require('Text("EXTERNAL SYSTEM")' in view
-            and 'Text("PATCH CONTROL CENTER")' in view
-            and 'Image("ExternalSystemHeaderAvatar")' in view
-            and 'Image(systemName: "gearshape.fill")' in view
-            and not any(old in view for old in ('RYUMA EXTERNAL AI', 'RYUMA EXTERNAL')),
-            "dashboard uses the requested EXTERNAL SYSTEM header, reference avatar and settings gear")
+            "compact draggable side drawer contains five categories, Tutorials and Settings")
+    require('Text("EXTERNAL SYSTEM")' not in view
+            and 'Text("PATCH CONTROL CENTER")' not in view
+            and 'ExternalSystemHeaderAvatar' not in view
+            and 'Image(systemName: "gearshape.fill")' not in view,
+            "patch dashboard removes the EXTERNAL SYSTEM header, old avatar and settings gear")
     require('AVAudioPlayer(contentsOf: url)' in view
             and 'subdirectory: "Audio"' in view
             and 'activationPlayer = makePlayer(named: "patch_activated")' in view
@@ -175,6 +177,12 @@ def main() -> int:
             "successful patch activation and restoration provide cached Brazilian WAV voice and haptic feedback")
     require('isBusy: onlineCatalog.isRefreshing' not in view and 'LazyVStack(spacing: 10)' in view,
             "background catalog refresh does not dim the whole options list; rows are lazy-rendered")
+    dashboard = between(view, "private var dashboardPage: some View", "private var manualRestorePrompt")
+    require('if patchStore.isLoading' in dashboard
+            and '.overlay(alignment: .topTrailing)' in dashboard
+            and 'Carregando patches' in dashboard
+            and 'HStack(spacing: 8)' not in dashboard,
+            "patch loading indicator overlays the list without changing its height")
     require('modeSelectionButton' not in view
             and '@AppStorage("filzaBypass.automaticPatchMode")' not in view
             and 'Automático' not in view
@@ -255,12 +263,12 @@ def main() -> int:
             and 'freefiremax' not in view,
             "entry and dashboard expose only the FF Normal game choice")
     info = plistlib.loads((APP / "Info.plist").read_bytes())
-    require(info.get("CFBundleShortVersionString") == "5.0.11"
-            and info.get("CFBundleVersion") == "22",
+    require(info.get("CFBundleShortVersionString") == "5.0.12"
+            and info.get("CFBundleVersion") == "23",
             "source Info.plist has the new version/build required to update the installed app")
     project_settings = read("ThreeOneOSFive.xcodeproj/project.pbxproj")
-    require(project_settings.count("CURRENT_PROJECT_VERSION = 22;") == 2
-            and project_settings.count("MARKETING_VERSION = 5.0.11;") == 2,
+    require(project_settings.count("CURRENT_PROJECT_VERSION = 23;") == 2
+            and project_settings.count("MARKETING_VERSION = 5.0.12;") == 2,
             "both Xcode configurations generate the new version/build")
     require("TutorialsView.swift in Sources" in project_settings
             and "Tutorials folder in Resources" in project_settings

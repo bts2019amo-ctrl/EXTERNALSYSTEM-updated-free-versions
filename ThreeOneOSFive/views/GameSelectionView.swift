@@ -106,8 +106,6 @@ struct ProxySystemLogo: View {
 }
 
 struct ParticleFieldBackground: View {
-	@State private var particlePhase = 0.0
-
     var body: some View {
         GeometryReader { geometry in
             ZStack {
@@ -125,40 +123,41 @@ struct ParticleFieldBackground: View {
                     Self.drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)
                 }
 
-				ForEach(0..<14, id: \.self) { index in
-					let seed = Double(index)
-					let baseX = 0.06 + (seed * 0.61803398875).truncatingRemainder(dividingBy: 1) * 0.88
-					let baseY = 0.08 + (seed * 0.75487766625 + 0.17).truncatingRemainder(dividingBy: 1) * 0.84
-					let orbit = particlePhase * 2 * .pi + seed * 1.73
-					let radius: CGFloat = index.isMultiple(of: 4) ? 2.1 : 1.35
-
-					Circle()
-						.fill(Color(red: 0.78, green: 0.82, blue: 0.90).opacity(0.56))
-						.frame(width: radius * 2, height: radius * 2)
-						.shadow(color: AppTheme.secondaryAccent.opacity(0.34), radius: 4)
-						.position(
-							x: geometry.size.width * CGFloat(baseX),
-							y: geometry.size.height * CGFloat(baseY)
+				TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: false)) { timeline in
+					Canvas { context, size in
+						Self.drawMovingParticles(
+							in: &context,
+							size: size,
+							seconds: timeline.date.timeIntervalSinceReferenceDate
 						)
-						.offset(
-							x: CGFloat(sin(orbit) * 28),
-							y: CGFloat(cos(orbit * 0.73) * 30)
-						)
-						.opacity(0.20 + 0.65 * (0.5 + 0.5 * sin(orbit)))
-						.allowsHitTesting(false)
+					}
 				}
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
 		.accessibilityHidden(true)
-		.onAppear {
-			particlePhase = 0
-			withAnimation(.linear(duration: 14).repeatForever(autoreverses: false)) {
-				particlePhase = 1
-			}
-		}
     }
+
+	private static func drawMovingParticles(in context: inout GraphicsContext, size: CGSize, seconds: TimeInterval) {
+		guard size.width > 0, size.height > 0 else { return }
+		let period = 14.0
+		let phase = seconds.truncatingRemainder(dividingBy: period) * (2 * .pi / period)
+		for index in 0..<18 {
+			let seed = Double(index)
+			let baseX = 0.06 + (seed * 0.61803398875).truncatingRemainder(dividingBy: 1) * 0.88
+			let baseY = 0.08 + (seed * 0.75487766625 + 0.17).truncatingRemainder(dividingBy: 1) * 0.84
+			let orbit = phase + seed * 1.73
+			let x = CGFloat(baseX) * size.width + CGFloat(sin(orbit) * 30)
+			let y = CGFloat(baseY) * size.height + CGFloat(cos(orbit * 0.73) * 32)
+			let twinkle = 0.38 + 0.62 * (0.5 + 0.5 * sin(orbit * 1.35))
+			let radius: CGFloat = index.isMultiple(of: 4) ? 2.5 : 1.75
+			let halo = Path(ellipseIn: CGRect(x: x - radius * 2, y: y - radius * 2, width: radius * 4, height: radius * 4))
+			let dot = Path(ellipseIn: CGRect(x: x - radius, y: y - radius, width: radius * 2, height: radius * 2))
+			context.fill(halo, with: .color(Color(red: 0.72, green: 0.012, blue: 0.075).opacity(twinkle * 0.28)))
+			context.fill(dot, with: .color(Color(red: 1.0, green: 0.16, blue: 0.24).opacity(twinkle)))
+		}
+	}
 
     private static func drawConstellation(in context: inout GraphicsContext, size: CGSize, phase: Double, motionScale: Double) {
         guard size.width > 0, size.height > 0 else { return }
@@ -187,12 +186,12 @@ struct ParticleFieldBackground: View {
                 var path = Path()
                 path.move(to: a)
                 path.addLine(to: b)
-                let opacity = Double(0.14 * (1 - distance / maxDistance))
-                context.stroke(
-                    path,
-                    with: .color(Color(red: 0.62, green: 0.64, blue: 0.66).opacity(opacity)),
-                    lineWidth: 0.55
-                )
+				let opacity = Double(0.20 * (1 - distance / maxDistance))
+				context.stroke(
+					path,
+					with: .color(Color(red: 0.46, green: 0.018, blue: 0.075).opacity(opacity)),
+					lineWidth: 0.65
+				)
             }
         }
 
@@ -210,7 +209,7 @@ struct ParticleFieldBackground: View {
             context.fill(
                 dot,
                 with: .color(
-                    Color(red: 0.72, green: 0.74, blue: 0.76)
+					Color(red: 0.90, green: 0.06, blue: 0.14)
                         .opacity((index.isMultiple(of: 4) ? 0.52 : 0.26) * twinkle)
                 )
             )

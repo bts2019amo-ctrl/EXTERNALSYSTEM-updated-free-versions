@@ -65,11 +65,11 @@ struct ContentView: View {
 
         var gradientColors: [Color] {
             switch self {
-            case .cache: return [AppTheme.accent, Color(red: 0.12, green: 0.15, blue: 0.20)]
-            case .avatar: return [AppTheme.secondaryAccent, Color(red: 0.20, green: 0.23, blue: 0.29)]
-            case .skin: return [AppTheme.cyberBlue, Color(red: 0.03, green: 0.04, blue: 0.14)]
-            case .external: return [AppTheme.accent, Color(red: 0.12, green: 0.18, blue: 0.24)]
-            case .hologram: return [AppTheme.cyberBlue, Color(red: 0.17, green: 0.22, blue: 0.30)]
+            case .cache: return [AppTheme.secondaryAccent, AppTheme.accent]
+            case .avatar: return [AppTheme.rgbRed, AppTheme.accent]
+            case .skin: return [AppTheme.secondaryAccent, AppTheme.cyberBlue]
+            case .external: return [AppTheme.rgbRed, AppTheme.accent]
+            case .hologram: return [AppTheme.secondaryAccent, AppTheme.cyberBlue]
             }
         }
     }
@@ -127,17 +127,6 @@ struct ContentView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
-                    if patchStore.isLoading {
-                        HStack(spacing: 8) {
-                            ProgressView().tint(AppTheme.secondaryAccent)
-                            Text("Carregando patches…")
-                                .font(.system(size: 12, weight: .medium))
-                                .foregroundStyle(.white.opacity(0.72))
-                        }
-                        .frame(maxWidth: .infinity, alignment: .leading)
-                        .padding(12)
-                        .background(AppTheme.panelGradient, in: RoundedRectangle(cornerRadius: 14, style: .continuous))
-                    }
                     if shouldShowPairingRecovery {
                         pairingRecoveryPanel
                     }
@@ -151,6 +140,21 @@ struct ContentView: View {
                 .padding(.top, 14)
                 .padding(.bottom, 24)
             }
+            .overlay(alignment: .topTrailing) {
+                if patchStore.isLoading {
+                    ProgressView()
+                        .tint(AppTheme.rgbRed)
+                        .scaleEffect(0.82)
+                        .padding(8)
+                        .background(AppTheme.consoleBackground, in: Circle())
+                        .overlay(Circle().stroke(AppTheme.rgbRed.opacity(0.78), lineWidth: 0.9))
+                        .padding(.top, 7)
+                        .padding(.trailing, 20)
+                        .transition(.opacity)
+                        .accessibilityLabel("Carregando patches")
+                }
+            }
+            .animation(.easeOut(duration: 0.16), value: patchStore.isLoading)
             .onChange(of: showManualRestorePrompt) { isVisible in
                 guard isVisible else { return }
                 DispatchQueue.main.asyncAfter(deadline: .now() + 0.15) {
@@ -196,167 +200,160 @@ struct ContentView: View {
         .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.rgbRed.opacity(0.52), lineWidth: 0.9))
     }
 
-    private var menuHeader: some View {
-        HStack(spacing: 11) {
-            Button {
-                withAnimation(.spring(response: 0.34, dampingFraction: 0.78)) {
-                    isMenuExpanded.toggle()
-                }
-            } label: {
-                ZStack(alignment: .bottomTrailing) {
-                    Image("ExternalSystemHeaderAvatar")
-                        .resizable()
-                        .scaledToFill()
-                        .frame(width: 55, height: 55)
-                        .clipShape(Circle())
-                        .overlay(Circle().stroke(Color.white.opacity(0.14), lineWidth: 0.8))
-                        .shadow(color: AppTheme.rgbRed.opacity(0.22), radius: 9)
-
-                    Circle()
-                        .trim(from: 0.04, to: 0.77)
-                        .stroke(AppTheme.rgbRed, style: StrokeStyle(lineWidth: 2.5, lineCap: .round))
-                        .rotationEffect(.degrees(-105))
-                        .frame(width: 64, height: 64)
-                        .shadow(color: AppTheme.rgbRed.opacity(0.55), radius: 5)
-
-                    Image(systemName: isMenuExpanded ? "xmark" : "line.3.horizontal")
-                        .font(.system(size: 8, weight: .black))
-                        .foregroundStyle(.white)
-                        .frame(width: 20, height: 20)
-                        .background(AppTheme.rgbRed, in: Circle())
-                        .overlay(Circle().stroke(Color.black.opacity(0.65), lineWidth: 1.5))
-                        .offset(x: 3, y: 3)
-                }
-                .frame(width: 67, height: 67)
-                .contentShape(Rectangle())
+    private var drawerHandle: some View {
+        Button {
+            withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                isMenuExpanded = true
             }
-            .buttonStyle(.plain)
-            .accessibilityLabel(isMenuExpanded ? "Fechar menu" : "Abrir menu de categorias")
-
-            VStack(alignment: .leading, spacing: 5) {
-                Text("EXTERNAL SYSTEM")
-                    .font(.system(size: 16, weight: .black, design: .rounded))
-                    .tracking(0.75)
-                    .foregroundStyle(.white)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
-                Text("PATCH CONTROL CENTER")
-                    .font(.system(size: 9, weight: .black, design: .monospaced))
-                    .tracking(1.35)
-                    .foregroundStyle(AppTheme.rgbRed)
-                    .lineLimit(1)
-                    .minimumScaleFactor(0.75)
+        } label: {
+            VStack(spacing: 8) {
+                Capsule()
+                    .fill(LinearGradient(colors: [AppTheme.secondaryAccent, AppTheme.rgbRed, AppTheme.accent], startPoint: .top, endPoint: .bottom))
+                    .frame(width: 3, height: 38)
+                Image(systemName: "chevron.right")
+                    .font(.system(size: 9, weight: .black))
+                    .foregroundStyle(AppTheme.secondaryAccent)
             }
-
-            Spacer(minLength: 0)
-
-            Button {
-                UIImpactFeedbackGenerator(style: .light).impactOccurred()
-                showSettings = true
-            } label: {
-                Image(systemName: "gearshape.fill")
-                    .font(.system(size: 21, weight: .semibold))
-                    .foregroundStyle(AppTheme.rgbRed)
-                    .frame(width: 52, height: 52)
-                    .background(AppTheme.referenceCard.opacity(0.92), in: Circle())
-                    .overlay(Circle().stroke(AppTheme.rgbRed.opacity(0.68), lineWidth: 1.1))
-                    .shadow(color: AppTheme.rgbRed.opacity(0.20), radius: 10)
-                    .contentShape(Circle())
-            }
-            .buttonStyle(.plain)
-            .accessibilityLabel("Abrir configurações")
+            .frame(width: 27, height: 82)
+            .background(Color.black.opacity(0.96), in: Capsule())
+            .overlay(Capsule().stroke(AppTheme.rgbRed.opacity(0.82), lineWidth: 1))
+            .shadow(color: AppTheme.rgbRed.opacity(0.34), radius: 9)
+            .contentShape(Capsule())
         }
-        .padding(.horizontal, 18)
-        .padding(.top, 8)
-        .padding(.bottom, 10)
+        .buttonStyle(.plain)
+        .simultaneousGesture(
+            DragGesture(minimumDistance: 8).onEnded { value in
+                if value.translation.width > 18 {
+                    withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                        isMenuExpanded = true
+                    }
+                }
+            }
+        )
+        .accessibilityLabel("Puxe para abrir as categorias")
     }
 
-    private var expandedMenu: some View {
-        VStack(alignment: .leading, spacing: 8) {
-            Text("CATEGORIAS")
-                .font(.system(size: 9, weight: .black, design: .monospaced))
-                .tracking(1.1)
-                .foregroundStyle(AppTheme.secondaryAccent)
-                .padding(.bottom, 2)
+    private var categoryDrawer: some View {
+        ScrollView(showsIndicators: false) {
+            VStack(alignment: .leading, spacing: 10) {
+                HStack {
+                    Text("NAVEGAÇÃO")
+                        .font(.system(size: 10, weight: .black, design: .monospaced))
+                        .tracking(1.2)
+                        .foregroundStyle(AppTheme.secondaryAccent)
+                    Spacer()
+                    Button {
+                        withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                            isMenuExpanded = false
+                        }
+                    } label: {
+                        Image(systemName: "xmark")
+                            .font(.system(size: 10, weight: .black))
+                            .foregroundStyle(.white.opacity(0.76))
+                            .frame(width: 30, height: 30)
+                            .background(Color.white.opacity(0.07), in: Circle())
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Fechar menu")
+                }
+                .padding(.bottom, 4)
 
-            ForEach(GameTab.allCases, id: \.self) { tab in
-                let selected = selectedMainPage == 0 && selectedGameTab == tab
+                ForEach(GameTab.allCases, id: \.self) { tab in
+                    let selected = selectedMainPage == 0 && selectedGameTab == tab
+                    Button {
+                        guard !selectionTapLocked else { return }
+                        withAnimation(.easeInOut(duration: 0.18)) {
+                            selectedGameTab = tab
+                            selectedMainPage = 0
+                            isMenuExpanded = false
+                        }
+                    } label: {
+                        HStack(spacing: 11) {
+                            Image(systemName: tab.icon)
+                                .font(.system(size: 14, weight: .bold))
+                                .frame(width: 22)
+                            Text(tab.displayTitle)
+                                .font(.system(size: 13, weight: selected ? .bold : .medium, design: .rounded))
+                            Spacer(minLength: 0)
+                            if selected {
+                                Circle()
+                                    .fill(AppTheme.secondaryAccent)
+                                    .frame(width: 7, height: 7)
+                                    .shadow(color: AppTheme.rgbRed.opacity(0.8), radius: 5)
+                            }
+                        }
+                        .foregroundStyle(selected ? .white : .white.opacity(0.72))
+                        .frame(maxWidth: .infinity, minHeight: 46)
+                        .padding(.horizontal, 12)
+                        .background(selected ? AppTheme.rgbRed.opacity(0.17) : Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
+                        .overlay(RoundedRectangle(cornerRadius: 13, style: .continuous).stroke(selected ? AppTheme.rgbRed.opacity(0.74) : Color.white.opacity(0.07), lineWidth: 0.9))
+                    }
+                    .buttonStyle(.plain)
+                }
+
+                Rectangle()
+                    .fill(AppTheme.rgbRed.opacity(0.38))
+                    .frame(height: 1)
+                    .padding(.vertical, 6)
+
                 Button {
-                    guard !selectionTapLocked else { return }
                     withAnimation(.easeInOut(duration: 0.18)) {
-                        selectedGameTab = tab
-                        selectedMainPage = 0
+                        selectedMainPage = 1
                         isMenuExpanded = false
                     }
                 } label: {
-                    HStack(spacing: 11) {
-                        Image(systemName: tab.icon)
-                            .font(.system(size: 14, weight: .bold))
-                            .frame(width: 22)
-                        Text(tab.displayTitle)
-                            .font(.system(size: 13, weight: selected ? .bold : .medium, design: .rounded))
-                        Spacer()
-                        if selected {
-                            Image(systemName: "checkmark")
-                                .font(.system(size: 11, weight: .black))
-                                .foregroundStyle(AppTheme.secondaryAccent)
-                        }
-                    }
-                    .foregroundStyle(selected ? .white : .white.opacity(0.76))
-                    .frame(maxWidth: .infinity, minHeight: 42)
-                    .padding(.horizontal, 11)
-                    .background(selected ? AppTheme.accent.opacity(0.16) : AppTheme.consoleBackground.opacity(0.70), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-                    .overlay(RoundedRectangle(cornerRadius: 12, style: .continuous).stroke(selected ? AppTheme.accent.opacity(0.42) : Color.white.opacity(0.06), lineWidth: 0.8))
+                    Label("Tutoriais", systemImage: "play.rectangle.fill")
+                        .font(.system(size: 13, weight: .semibold, design: .rounded))
+                        .foregroundStyle(.white.opacity(0.84))
+                        .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                        .padding(.horizontal, 12)
+                        .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 }
                 .buttonStyle(.plain)
-            }
 
-            Rectangle().fill(Color.white.opacity(0.10)).frame(height: 0.5).padding(.vertical, 3)
-
-            Button {
-                withAnimation(.easeInOut(duration: 0.18)) {
-                    selectedMainPage = 1
-                    isMenuExpanded = false
+                Button {
+                    withAnimation(.easeInOut(duration: 0.18)) { isMenuExpanded = false }
+                    showSettings = true
+                } label: {
+                    HStack {
+                        Text("Configurações")
+                        Spacer()
+                        Image(systemName: "chevron.right")
+                            .font(.system(size: 10, weight: .bold))
+                    }
+                    .font(.system(size: 13, weight: .semibold, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.78))
+                    .frame(maxWidth: .infinity, minHeight: 44, alignment: .leading)
+                    .padding(.horizontal, 12)
+                    .background(Color.white.opacity(0.035), in: RoundedRectangle(cornerRadius: 13, style: .continuous))
                 }
-            } label: {
-                Label("Tutoriais", systemImage: "play.rectangle.fill")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.84))
-                    .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
-                    .padding(.horizontal, 11)
-                    .background(AppTheme.consoleBackground.opacity(0.70), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
-            }
-            .buttonStyle(.plain)
+                .buttonStyle(.plain)
 
-            Button {
-                withAnimation(.easeInOut(duration: 0.18)) { isMenuExpanded = false }
-                showSettings = true
-            } label: {
-                Label("Configurações", systemImage: "gearshape.fill")
-                    .font(.system(size: 13, weight: .semibold, design: .rounded))
-                    .foregroundStyle(.white.opacity(0.84))
-                    .frame(maxWidth: .infinity, minHeight: 42, alignment: .leading)
-                    .padding(.horizontal, 11)
-                    .background(AppTheme.consoleBackground.opacity(0.70), in: RoundedRectangle(cornerRadius: 12, style: .continuous))
+                Text("PUXE A BARRA PARA FECHAR")
+                    .font(.system(size: 8, weight: .bold, design: .monospaced))
+                    .tracking(0.7)
+                    .foregroundStyle(.white.opacity(0.38))
+                    .padding(.top, 8)
             }
-            .buttonStyle(.plain)
+            .padding(.horizontal, 15)
+            .padding(.top, 18)
+            .padding(.bottom, 18)
         }
-        .padding(12)
-        .background(AppTheme.panelGradient, in: RoundedRectangle(cornerRadius: 18, style: .continuous))
-        .overlay(RoundedRectangle(cornerRadius: 18, style: .continuous).stroke(AppTheme.signalEdge, lineWidth: 0.8))
-        .padding(.horizontal, 14)
-        .padding(.bottom, 8)
-        .transition(.move(edge: .top).combined(with: .opacity))
+        .background(AppTheme.pageBackground)
+        .overlay(alignment: .trailing) {
+            Rectangle()
+                .fill(LinearGradient(colors: [AppTheme.secondaryAccent, AppTheme.rgbRed, AppTheme.accent], startPoint: .top, endPoint: .bottom))
+                .frame(width: 1.4)
+        }
+        .shadow(color: AppTheme.rgbRed.opacity(0.2), radius: 16, x: 7)
+        .accessibilityLabel("Menu lateral de categorias")
     }
 
     var body: some View {
-        ZStack {
-            ParticleFieldBackground()
-            VStack(spacing: 0) {
-                menuHeader
-                if isMenuExpanded {
-                    expandedMenu
-                }
+        GeometryReader { geometry in
+            ZStack(alignment: .leading) {
+                ParticleFieldBackground()
+
                 Group {
                     if selectedMainPage == 0 {
                         dashboardPage
@@ -367,10 +364,42 @@ struct ContentView: View {
                     }
                 }
                 .frame(maxWidth: .infinity, maxHeight: .infinity)
+
+                if isMenuExpanded {
+                    Color.black.opacity(0.48)
+                        .ignoresSafeArea()
+                        .contentShape(Rectangle())
+                        .onTapGesture {
+                            withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                                isMenuExpanded = false
+                            }
+                        }
+                        .transition(.opacity)
+                        .zIndex(1)
+
+                    categoryDrawer
+                        .frame(width: min(280, max(220, geometry.size.width - 64)), height: geometry.size.height, alignment: .topLeading)
+                        .transition(.move(edge: .leading))
+                        .zIndex(2)
+                        .simultaneousGesture(
+                            DragGesture(minimumDistance: 12).onEnded { value in
+                                if value.translation.width < -40 {
+                                    withAnimation(.spring(response: 0.32, dampingFraction: 0.84)) {
+                                        isMenuExpanded = false
+                                    }
+                                }
+                            }
+                        )
+                } else {
+                    drawerHandle
+                        .position(x: 17, y: geometry.size.height * 0.52)
+                        .zIndex(2)
+                }
             }
+            .frame(maxWidth: .infinity, maxHeight: .infinity)
+            .animation(.spring(response: 0.32, dampingFraction: 0.84), value: isMenuExpanded)
+            .animation(.easeInOut(duration: 0.22), value: selectedMainPage)
         }
-        .animation(.easeInOut(duration: 0.22), value: selectedMainPage)
-        .animation(.easeInOut(duration: 0.18), value: isMenuExpanded)
         .sheet(isPresented: $showSettings) {
             SettingsView()
         }

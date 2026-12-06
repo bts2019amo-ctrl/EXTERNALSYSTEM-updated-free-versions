@@ -9,16 +9,15 @@ BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
 PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
 CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 
-# Keep the constellation static, but make visible particles move on a continuous, user-requested loop.
-assert "TimelineView" not in BACKGROUND
+# Keep the constellation static; a low-cost Canvas timeline explicitly redraws moving particles.
+assert "TimelineView(.animation(minimumInterval: 1.0 / 24.0, paused: false))" in BACKGROUND
 assert "drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)" in BACKGROUND
-assert "ForEach(0..<14, id: \\.self)" in BACKGROUND
-assert "@State private var particlePhase = 0.0" in BACKGROUND
-assert ".linear(duration: 14).repeatForever(autoreverses: false)" in BACKGROUND
-assert "x: CGFloat(sin(orbit) * 28)" in BACKGROUND
-assert "y: CGFloat(cos(orbit * 0.73) * 30)" in BACKGROUND
+assert "timeline.date.timeIntervalSinceReferenceDate" in BACKGROUND
+assert "private static func drawMovingParticles" in BACKGROUND
+assert "let period = 14.0" in BACKGROUND
+assert "for index in 0..<18" in BACKGROUND
+assert "@State private var particlePhase" not in BACKGROUND
 assert "accessibilityReduceMotion" not in BACKGROUND
-assert "particlePhase = 1" in BACKGROUND
 
 # The whole dark card toggles on tap and uses a circular selection indicator instead of a slider.
 assert "private struct DraggablePatchSwitch" not in DESIGN
@@ -40,6 +39,19 @@ assert "Color(red: 0.44, green: 0.008, blue: 0.035).opacity(0.92)" in card
 assert "Color(red: 1.0, green: 0.18, blue: 0.25)" in card
 assert "rotatingGlow" in card and "rotatingBorder" in card
 assert "accessibilityReduceMotion" not in card
+
+# Category controls live in a compact left drawer; loading is an overlay and cannot shift the list.
+assert "private var drawerHandle: some View" in CONTENT
+assert "private var categoryDrawer: some View" in CONTENT
+assert "Puxe para abrir as categorias" in CONTENT
+assert "width: min(280, max(220, geometry.size.width - 64))" in CONTENT
+assert "PATCH CONTROL CENTER" not in CONTENT and "ExternalSystemHeaderAvatar" not in CONTENT
+assert 'Image(systemName: "gearshape.fill")' not in CONTENT
+dashboard = CONTENT.split("private var dashboardPage: some View", 1)[1].split("private var manualRestorePrompt", 1)[0]
+assert "if patchStore.isLoading" in dashboard
+assert ".overlay(alignment: .topTrailing)" in dashboard
+assert "Carregando patches" in dashboard
+assert "if patchStore.isLoading {\n                        HStack" not in dashboard
 
 # A running operation shows progress only on its own card; other cards stay stable and locked.
 assert "let isOperationLocked: Bool" in DESIGN
@@ -85,9 +97,8 @@ for name in sorted(expected):
         assert 0.5 <= duration <= 5.0, (name, duration)
         assert stream.getsampwidth() == 2, (name, stream.getsampwidth())
 
-# No hard-coded saturated-red tab gradient remains in the feature palette.
-assert "Color(red: 1.00, green: 0.02, blue: 0.04)" not in CONTENT
-assert "Color(red: 0.55, green: 0.00, blue: 0.00)" not in CONTENT
-assert re.search(r"static let rgbRed = Color\(red: 0\.59, green: 0\.64, blue: 0\.73\)", DESIGN)
+# The global accent palette is ruby red over near-black surfaces.
+assert re.search(r"static let rgbRed = Color\(red: 0\.94, green: 0\.035, blue: 0\.12\)", DESIGN)
+assert re.search(r"static let accent = Color\(red: 0\.72, green: 0\.025, blue: 0\.085\)", DESIGN)
 
-print("UI smoothness, circular patch cards, infinite ruby-red border loop, prefetched icons, audio resources, and neutral palette checks passed.")
+print("UI smoothness, 24 FPS particle loop, side drawer, fixed loading overlay, circular cards, ruby border and red-black palette checks passed.")
