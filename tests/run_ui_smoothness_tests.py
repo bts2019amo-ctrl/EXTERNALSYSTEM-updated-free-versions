@@ -9,9 +9,14 @@ BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
 PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
 CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 
-# The constellation is decorative: it must render once, not schedule 10–30 redraws/sec.
+# Keep the constellation static, and animate only a small ambient particle layer on one slow loop.
 assert "TimelineView" not in BACKGROUND
 assert "drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)" in BACKGROUND
+assert "ForEach(0..<14, id: \\.self)" in BACKGROUND
+assert "@State private var particlePhase = 0.0" in BACKGROUND
+assert ".linear(duration: 28).repeatForever(autoreverses: false)" in BACKGROUND
+assert "accessibilityReduceMotion" in BACKGROUND
+assert "particlePhase = 1" in BACKGROUND
 
 # The whole dark card toggles on tap and uses a circular selection indicator instead of a slider.
 assert "private struct DraggablePatchSwitch" not in DESIGN

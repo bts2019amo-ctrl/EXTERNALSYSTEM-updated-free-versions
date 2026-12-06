@@ -106,8 +106,11 @@ struct ProxySystemLogo: View {
 }
 
 struct ParticleFieldBackground: View {
+	@Environment(\.accessibilityReduceMotion) private var reduceMotion
+	@State private var particlePhase = 0.0
+
     var body: some View {
-        GeometryReader { _ in
+        GeometryReader { geometry in
             ZStack {
                 LinearGradient(
                     colors: [
@@ -122,11 +125,40 @@ struct ParticleFieldBackground: View {
                 Canvas { context, size in
                     Self.drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)
                 }
+
+				ForEach(0..<14, id: \.self) { index in
+					let seed = Double(index)
+					let baseX = 0.06 + (seed * 0.61803398875).truncatingRemainder(dividingBy: 1) * 0.88
+					let baseY = 0.08 + (seed * 0.75487766625 + 0.17).truncatingRemainder(dividingBy: 1) * 0.84
+					let orbit = particlePhase * 2 * .pi + seed * 1.73
+					let radius: CGFloat = index.isMultiple(of: 4) ? 2.1 : 1.35
+
+					Circle()
+						.fill(Color(red: 0.78, green: 0.82, blue: 0.90).opacity(0.56))
+						.frame(width: radius * 2, height: radius * 2)
+						.shadow(color: AppTheme.secondaryAccent.opacity(0.34), radius: 4)
+						.position(
+							x: geometry.size.width * CGFloat(baseX),
+							y: geometry.size.height * CGFloat(baseY)
+						)
+						.offset(
+							x: CGFloat(sin(orbit) * 12),
+							y: CGFloat(cos(orbit * 0.73) * 16)
+						)
+						.opacity(0.16 + 0.40 * (0.5 + 0.5 * sin(orbit)))
+						.allowsHitTesting(false)
+				}
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
         .accessibilityHidden(true)
+		.onAppear {
+			guard !reduceMotion else { return }
+			withAnimation(.linear(duration: 28).repeatForever(autoreverses: false)) {
+				particlePhase = 1
+			}
+		}
     }
 
     private static func drawConstellation(in context: inout GraphicsContext, size: CGSize, phase: Double, motionScale: Double) {
