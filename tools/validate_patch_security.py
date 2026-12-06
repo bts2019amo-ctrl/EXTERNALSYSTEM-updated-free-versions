@@ -206,7 +206,8 @@ def main() -> int:
             and 'AppInfo.displayMachineName' in settings
             and 'licenseManager.expirationDate' in settings
             and 'rememberedKey()' in settings
-            and 'ExploitSupportPolicy.verifiedIOS16Range' in settings
+            and 'ExploitSupportPolicy.airLiftIOS16Range' in settings
+            and 'ExploitSupportPolicy.verifiedIOS17Range' in settings
             and 'ExploitSupportPolicy.verifiedIOS27Range' in settings,
             "Settings groups device, license and key data with the supported iOS versions, without logo/branding")
     activation = read("ThreeOneOSFive/helpers/LicenseActivationView.swift")
@@ -264,10 +265,10 @@ def main() -> int:
             "entry and dashboard expose only the FF Normal game choice")
     info = plistlib.loads((APP / "Info.plist").read_bytes())
     require(info.get("CFBundleShortVersionString") == "5.0.12"
-            and info.get("CFBundleVersion") == "23",
+            and info.get("CFBundleVersion") == "24",
             "source Info.plist has the new version/build required to update the installed app")
     project_settings = read("ThreeOneOSFive.xcodeproj/project.pbxproj")
-    require(project_settings.count("CURRENT_PROJECT_VERSION = 23;") == 2
+    require(project_settings.count("CURRENT_PROJECT_VERSION = 24;") == 2
             and project_settings.count("MARKETING_VERSION = 5.0.12;") == 2,
             "both Xcode configurations generate the new version/build")
     require("TutorialsView.swift in Sources" in project_settings

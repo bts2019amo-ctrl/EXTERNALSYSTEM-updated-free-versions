@@ -10,17 +10,21 @@ Settings mostra somente informações do app/iOS e versões. A seção de conex�
 VPN e importação de pairing foi removida dessa tela. O transporte legado continua
 no projeto para preservar operações e recuperação já existentes.
 
-A política agora inclui os casos do projeto de referência: iOS 26.6.2,
-26.7.0–26.7.2, 27.0–27.2.1 e 27.3 beta 1, somente build 24C5037i nesse último caso.
-Essas faixas são regras herdadas do código de referência, não uma certificação
-de funcionamento em aparelhos. Nenhum teste físico foi realizado.
+A política foi corrigida para não anunciar iOS 16 como caminho nativo: offsets_init
+rejeita iOS anterior a 17.0. iOS 16.0–16.7.x só pode reconectar via AirLift com
+pareamento já existente; a tela de primeiro pareamento não está conectada neste build. O caminho
+nativo cobre iOS 17.0–17.7.x, iOS 18.0–18.7.10, iOS 26.0–26.7.2, builds listados
+de iOS 27.0 e iOS 27.3 beta 1 apenas no build 24C5037i. iOS 27.1, 27.2 e builds
+não listados não são liberados sem validação específica. As faixas são regras do
+código, não certificação em aparelhos; nenhum teste físico foi realizado.
 
 IMPORTANTE PARA ASSINAR
 O novo mecanismo exige um App Group próprio, autorizado no provisioning profile
 e presente na assinatura final. FilzaCompatibility.entitlements é apenas um modelo:
 substitua pelo grupo registrado pelo proprietário do aplicativo. Não é possível
 conceder essa permissão apenas editando a lista de versões ou assinando sem perfil.
-Sem o grupo autorizado, o backend recusa o acesso e mostra erro em vez de presumir sucesso.
+Sem o grupo autorizado, o backend de iOS 26.1+ e iOS 27 recusa o acesso. O artefato
+do GitHub Actions é unsigned e não inclui essa autorização.
 
 COMPILAÇÃO
 Use a configuração GitHub Actions original do Filza, na raiz do projeto.

@@ -1,12 +1,12 @@
 import Foundation
 
 enum ExploitSupportPolicy {
-    // Ranges aligned with 3105 free path + this project's broader coverage
-    static let verifiedIOS16Range = "16.0–16.7.x"
+    // iOS 16 has no native offsets; only a previously paired AirLift may work.
+    static let airLiftIOS16Range = "16.0–16.7.x · AirLift já pareado"
     static let verifiedIOS17Range = "17.0–17.7.x"
     static let verifiedIOS18Range = "18.0–18.7.10"
     static let verifiedIOS26Range = "26.0–26.7.2"
-    static let verifiedIOS27Range = "27.0–27.2.1; 27.3 beta 1 (24C5037i)"
+    static let verifiedIOS27Range = "27.0 builds verificados; 27.3 beta 1 (24C5037i)"
 
     // Eligibility for the new backend is separate from permission to a game's
     // files. The selected game's temporary-file probe must still succeed.
@@ -23,8 +23,7 @@ enum ExploitSupportPolicy {
             return false
         }
         if major == 27 {
-            if minor < 2 { return true }
-            if minor == 2 { return patch <= 1 }
+            if minor == 0 && patch == 0 { return iOS27BetaNumber(for: build) != nil }
             return isIOS273Beta1(major: major, minor: minor, patch: patch, build: build)
         }
         return false
@@ -82,9 +81,6 @@ enum ExploitSupportPolicy {
     static func supportsKernelExploit(major: Int, minor: Int, patch: Int) -> Bool {
         guard minor >= 0, patch >= 0 else { return false }
 
-        if major == 16 {
-            return minor <= 7
-        }
         if major == 17 {
             return minor <= 7
         }
@@ -127,7 +123,8 @@ enum ExploitSupportPolicy {
         return false
     }
 
-    /// Versions that fall outside native kernel support need AirLift.
+    /// Versions outside native support need AirLift; this build can reconnect only
+    /// to an existing pairing because first-run setup is not wired into the UI.
     static func requiresAirLift(major: Int, minor: Int, patch: Int, build: String) -> Bool {
         !isSupported(major: major, minor: minor, patch: patch, build: build)
     }

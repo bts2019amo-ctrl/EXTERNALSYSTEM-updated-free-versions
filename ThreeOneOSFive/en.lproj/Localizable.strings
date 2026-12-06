@@ -210,8 +210,8 @@
 "dashboard.run_exploit" = "Run Exploit";
 "dashboard.unavailable" = "Unavailable";
 "dashboard.unsupported_device" = "Unsupported Device";
-"dashboard.unsupported_footer" = "iOS %@ (%@) is outside the verified range. Supported: iOS 16.0–16.7.x, iOS 17.0–17.7.x, iOS 18.0–18.7.9, iOS 26.0–26.6.2, iOS 27.0 Developer Beta 1–4 and Public Beta 1–2.";
-"dashboard.unsupported_message" = "iOS %@ is not yet supported.\n\nCurrently supported:\n• iOS 16.0–16.7.x\n• iOS 17.0–17.7.x\n• iOS 18.0–18.7.9\n• iOS 26.0–26.6.2\n• iOS 27.0 Developer Beta 1–4\n• iOS 27.0 Public Beta 1–2";
+"dashboard.unsupported_footer" = "iOS %@ (%@) is outside the verified native range. iOS 16.0–16.7.x has no native exploit; AirLift can reconnect only with an existing pairing (first-time setup is not available in this build). Native support: iOS 17.0–17.7.x, iOS 18.0–18.7.10, iOS 26.0–26.7.2, listed iOS 27.0 beta builds, and iOS 27.3 beta 1 (24C5037i).";
+"dashboard.unsupported_message" = "iOS %@ is not yet supported by the native exploit.\n\nVerified native support:\n• iOS 17.0–17.7.x\n• iOS 18.0–18.7.10\n• iOS 26.0–26.7.2\n• listed iOS 27.0 beta builds\n• iOS 27.3 beta 1 (24C5037i)\n\niOS 16.0–16.7.x has no native exploit; AirLift can reconnect only with an existing pairing, and first-time setup is unavailable in this build. Other unlisted releases are not verified.";
 "gestalt.access" = "Access";
 "gestalt.access_denied" = "Sandbox access denied";
 "gestalt.access_footer" = "Write access is required before changes can be applied.";
@@ -288,7 +288,7 @@
 "onboarding.beta" = "Beta";
 "onboarding.install_bad" = "Does not work with SideStore, AltStore, 3uTools or LiveContainer.";
 "onboarding.install_footer" = "Use a supported certificate on a non-jailbroken device before continuing.";
-"onboarding.install_jailbreak" = "On iOS 17 through iOS 18.7.9, EXTERNALSYSTEM will not work if the device is jailbroken.";
+"onboarding.install_jailbreak" = "On iOS 17 through iOS 18.7.10, EXTERNALSYSTEM will not work if the device is jailbroken.";
 "onboarding.install_message" = "EXTERNALSYSTEM requires a supported signing method to access device features.";
 "onboarding.install_ok" = "Works with enterprise certificates, including eSign and similar enterprise installs.";
 "onboarding.install_title" = "Certificate requirements";
@@ -407,7 +407,7 @@
 "settings.social_media" = "Social media";
 "settings.support" = "Support";
 "settings.supported" = "Supported";
-"settings.supported_range_summary" = "Verified: iOS 16.0–16.7.x, iOS 17.0–17.7.x, iOS 18.0–18.7.9, iOS 26.0–26.6.2, iOS 27.0 Developer Beta 1–4 and Public Beta 1–2.";
+"settings.supported_range_summary" = "Native exploit verified: iOS 17.0–17.7.x, iOS 18.0–18.7.10, iOS 26.0–26.7.2, listed iOS 27.0 beta builds, and iOS 27.3 beta 1 (24C5037i). iOS 16.0–16.7.x has no native exploit; AirLift requires an existing pairing (first-time setup unavailable in this build).";
 "settings.supported_versions_footer" = "Only the versions and iOS 27 beta builds listed above are supported directly. Other versions stay unsupported until an Conexão do dispositivo connection succeeds.";
 "settings.title" = "Settings";
 "settings.token_footer" = "Available after exploit access succeeds.";

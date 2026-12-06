@@ -7,6 +7,7 @@ CONTENT = (ROOT / "ThreeOneOSFive/ContentView.swift").read_text()
 DESIGN = (ROOT / "ThreeOneOSFive/views/DesignSystem.swift").read_text()
 BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
 PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
+LOGIN = (ROOT / "ThreeOneOSFive/helpers/LicenseActivationView.swift").read_text()
 CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 
 # Keep the constellation static; a low-cost Canvas timeline explicitly redraws moving particles.
@@ -85,6 +86,14 @@ assert "A0D100000000000000000001 /* Audio */" in PROJECT
 assert "A0D200000000000000000001 /* Audio folder in Resources */" in PROJECT
 assert "A0D200000000000000000001," in PROJECT
 
+# The login uses only a looping ruby key icon (not a portrait/photo), and the game picker carries the same red accent.
+assert "AnimatedRubyKeyIcon(size: 90)" in LOGIN
+assert 'Image(systemName: "key.fill")' in LOGIN
+assert ".linear(duration: 5).repeatForever(autoreverses: false)" in LOGIN
+assert "private let accent = AppTheme.accent" in LOGIN
+assert ".foregroundStyle(AppTheme.accent.opacity(0.9))" in BACKGROUND
+assert "AppTheme.accent.opacity(0.78)" in BACKGROUND
+
 # Keep bundled audio small and valid (mono, 24 kHz PCM, under five seconds per cue).
 audio_dir = ROOT / "ThreeOneOSFive/Audio"
 expected = {"patch_activated.wav", "patch_deactivated.wav"}
@@ -101,4 +110,4 @@ for name in sorted(expected):
 assert re.search(r"static let rgbRed = Color\(red: 0\.94, green: 0\.035, blue: 0\.12\)", DESIGN)
 assert re.search(r"static let accent = Color\(red: 0\.72, green: 0\.025, blue: 0\.085\)", DESIGN)
 
-print("UI smoothness, 24 FPS particle loop, side drawer, fixed loading overlay, circular cards, ruby border and red-black palette checks passed.")
+print("UI smoothness, 24 FPS particle loop, side drawer, fixed loading overlay, circular cards, ruby border, animated ruby-key login icon and red-black palette checks passed.")

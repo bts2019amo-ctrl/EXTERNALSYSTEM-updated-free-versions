@@ -11,7 +11,7 @@ struct LicenseActivationView: View {
     @State private var pasteFeedback: String?
     @FocusState private var keyFocused: Bool
 
-    private let accent = Color(red: 0.70, green: 0.72, blue: 0.74)
+    private let accent = AppTheme.accent
 
     var body: some View {
         ZStack {
@@ -22,14 +22,7 @@ struct LicenseActivationView: View {
                     Spacer(minLength: 26)
 
                     VStack(spacing: 12) {
-                        ZStack {
-                            Circle()
-                                .fill(accent.opacity(0.10))
-                                .frame(width: 90, height: 90)
-                                .overlay(Circle().stroke(accent.opacity(0.26), lineWidth: 1))
-                            ProxySystemLogo(size: 58)
-                                .shadow(color: accent.opacity(0.18), radius: 16, y: 4)
-                        }
+                        AnimatedRubyKeyIcon(size: 90)
 
                         VStack(spacing: 6) {
                             Text("ACESSO LICENCIADO")
@@ -89,6 +82,47 @@ struct LicenseActivationView: View {
         guard let message = manager.message, !manager.isActive else { return nil }
         if message == "Key required — enter your access key" { return nil }
         return message
+    }
+
+    private struct AnimatedRubyKeyIcon: View {
+        let size: CGFloat
+        @State private var rotation = 0.0
+        @State private var isBreathing = false
+
+        var body: some View {
+            ZStack {
+                Circle()
+                    .fill(AppTheme.accent.opacity(isBreathing ? 0.15 : 0.06))
+                    .frame(width: size - 8, height: size - 8)
+                    .overlay(Circle().stroke(AppTheme.accent.opacity(0.28), lineWidth: 1))
+
+                Image(systemName: "key.fill")
+                    .font(.system(size: size * 0.43, weight: .medium))
+                    .foregroundStyle(AppTheme.accent)
+                    .scaleEffect(isBreathing ? 1.06 : 0.94)
+                    .shadow(color: AppTheme.accent.opacity(isBreathing ? 0.62 : 0.26), radius: isBreathing ? 15 : 6)
+                    .accessibilityHidden(true)
+
+                Circle()
+                    .trim(from: 0.08, to: 0.34)
+                    .stroke(
+                        AngularGradient(colors: [AppTheme.accent.opacity(0.08), AppTheme.accent], center: .center),
+                        style: StrokeStyle(lineWidth: 2.3, lineCap: .round)
+                    )
+                    .frame(width: size, height: size)
+                    .rotationEffect(.degrees(rotation))
+            }
+            .frame(width: size, height: size)
+            .onAppear {
+                withAnimation(.linear(duration: 5).repeatForever(autoreverses: false)) {
+                    rotation = 360
+                }
+                withAnimation(.easeInOut(duration: 1.1).repeatForever(autoreverses: true)) {
+                    isBreathing = true
+                }
+            }
+            .accessibilityLabel("Ícone animado de key rubi")
+        }
     }
 
     private var activeSessionCard: some View {
