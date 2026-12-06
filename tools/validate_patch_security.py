@@ -273,9 +273,11 @@ def main() -> int:
             and 'Image(systemName: "checkmark")' in patch_card
             and '.accessibilityAction(.default)' in patch_card
             and 'AngularGradient(' in patch_card
-            and 'accessibilityReduceMotion' in patch_card
+            and 'repeatForever(autoreverses: false)' in patch_card
+            and 'borderPhase = 1' in patch_card
+            and 'accessibilityReduceMotion' not in patch_card
             and 'private struct DraggablePatchSwitch' not in design,
-            "patch cards toggle accessibly on tap with a circular indicator and reduced-motion animated border")
+            "patch cards toggle accessibly on tap with a circular indicator and always-on infinite ruby border loop")
 
     anti = read("ThreeOneOSFive/helpers/AntiCrack.swift")
     resource_tests = read("tools/validate_ipa_resources.py")

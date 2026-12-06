@@ -364,12 +364,11 @@ struct PremiumPatchCard: View {
     let isAvailable: Bool
     let isDownloadable: Bool
 	let isSpanish: Bool
-	let previewURL: String?
-	let metadata: String?
-	let detailsAction: (() -> Void)?
-	let action: () -> Void
-	@Environment(\.accessibilityReduceMotion) private var reduceMotion
-	@State private var borderPhase = 0.0
+		let previewURL: String?
+		let metadata: String?
+		let detailsAction: (() -> Void)?
+		let action: () -> Void
+		@State private var borderPhase = 0.0
 
     private var canStartAction: Bool { isAvailable || isDownloadable || isEnabled || isPending }
     private var displayedEnabled: Bool { isEnabled || isPending }
@@ -476,19 +475,20 @@ struct PremiumPatchCard: View {
 				.frame(maxWidth: .infinity, alignment: .leading)
 
 				selectionIndicator
-			}
-			.padding(.horizontal, 14)
-			.padding(.vertical, 12)
-			.frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
-			.background(Color(red: 0.018, green: 0.020, blue: 0.025), in: cardShape)
-			.overlay(cardShape.stroke(Color.white.opacity(0.11), lineWidth: 0.85))
-			.overlay {
-				cardShape
-					.stroke(rotatingBorder, lineWidth: 1.55)
-					.mask(cardShape.stroke(lineWidth: 1.8))
-					.opacity(isEnabled || isPending ? 1.0 : 0.90)
-					.allowsHitTesting(false)
-			}
+				}
+				.padding(.horizontal, 14)
+				.padding(.vertical, 12)
+				.frame(maxWidth: .infinity, minHeight: 78, alignment: .leading)
+				.background(Color(red: 0.018, green: 0.020, blue: 0.025), in: cardShape)
+				.overlay(cardShape.stroke(Color.white.opacity(0.11), lineWidth: 0.85))
+				.overlay(cardShape.stroke(Color(red: 0.44, green: 0.008, blue: 0.035).opacity(0.92), lineWidth: 1.25))
+				.overlay {
+					cardShape
+						.stroke(rotatingBorder, lineWidth: 1.55)
+						.mask(cardShape.stroke(lineWidth: 1.8))
+						.opacity(isEnabled || isPending ? 1.0 : 0.90)
+						.allowsHitTesting(false)
+				}
 			.shadow(color: rotatingGlow.opacity(displayedEnabled ? 0.22 : 0.13), radius: 10, y: 3)
 		}
 		.buttonStyle(.plain)
@@ -501,15 +501,15 @@ struct PremiumPatchCard: View {
 		.accessibilityAction(.default) { if isInteractive { action() } }
 		.contextMenu {
 			if let detailsAction {
-				Button(action: detailsAction) {
-					Label("Ver detalhes", systemImage: "info.circle")
+					Button(action: detailsAction) {
+						Label("Ver detalhes", systemImage: "info.circle")
+					}
 				}
-			}
 		}
 		.onAppear {
-			guard !reduceMotion else { return }
-			withAnimation(.linear(duration: 6).repeatForever(autoreverses: false)) {
-				borderPhase = 360
+			borderPhase = 0
+			withAnimation(.linear(duration: 4).repeatForever(autoreverses: false)) {
+				borderPhase = 1
 			}
 		}
     }
@@ -520,18 +520,19 @@ struct PremiumPatchCard: View {
 
 	private var rotatingBorder: AngularGradient {
 		AngularGradient(
-			gradient: Gradient(colors: [
-				Color.clear,
-				Color(red: 0.38, green: 0.012, blue: 0.045).opacity(0.72),
-				Color(red: 0.96, green: 0.055, blue: 0.12),
-				Color(red: 1.0, green: 0.24, blue: 0.29),
-				Color(red: 0.78, green: 0.025, blue: 0.09),
-				Color(red: 0.34, green: 0.008, blue: 0.035).opacity(0.78),
-				Color.clear
+			gradient: Gradient(stops: [
+				.init(color: .clear, location: 0.00),
+				.init(color: .clear, location: 0.62),
+				.init(color: Color(red: 0.46, green: 0.008, blue: 0.035), location: 0.72),
+				.init(color: Color(red: 0.96, green: 0.025, blue: 0.09), location: 0.80),
+				.init(color: Color(red: 1.0, green: 0.18, blue: 0.25), location: 0.86),
+				.init(color: Color(red: 0.84, green: 0.012, blue: 0.07), location: 0.92),
+				.init(color: Color(red: 0.42, green: 0.006, blue: 0.03), location: 0.97),
+				.init(color: .clear, location: 1.00)
 			]),
 			center: .center,
-			startAngle: .degrees(borderPhase),
-			endAngle: .degrees(borderPhase + 360)
+			startAngle: .degrees(-90 + borderPhase * 360),
+			endAngle: .degrees(270 + borderPhase * 360)
 		)
 	}
 

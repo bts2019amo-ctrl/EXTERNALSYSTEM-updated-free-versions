@@ -106,7 +106,6 @@ struct ProxySystemLogo: View {
 }
 
 struct ParticleFieldBackground: View {
-	@Environment(\.accessibilityReduceMotion) private var reduceMotion
 	@State private var particlePhase = 0.0
 
     var body: some View {
@@ -142,20 +141,20 @@ struct ParticleFieldBackground: View {
 							y: geometry.size.height * CGFloat(baseY)
 						)
 						.offset(
-							x: CGFloat(sin(orbit) * 12),
-							y: CGFloat(cos(orbit * 0.73) * 16)
+							x: CGFloat(sin(orbit) * 28),
+							y: CGFloat(cos(orbit * 0.73) * 30)
 						)
-						.opacity(0.16 + 0.40 * (0.5 + 0.5 * sin(orbit)))
+						.opacity(0.20 + 0.65 * (0.5 + 0.5 * sin(orbit)))
 						.allowsHitTesting(false)
 				}
             }
         }
         .ignoresSafeArea()
         .allowsHitTesting(false)
-        .accessibilityHidden(true)
+		.accessibilityHidden(true)
 		.onAppear {
-			guard !reduceMotion else { return }
-			withAnimation(.linear(duration: 28).repeatForever(autoreverses: false)) {
+			particlePhase = 0
+			withAnimation(.linear(duration: 14).repeatForever(autoreverses: false)) {
 				particlePhase = 1
 			}
 		}

@@ -9,13 +9,15 @@ BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
 PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
 CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 
-# Keep the constellation static, and animate only a small ambient particle layer on one slow loop.
+# Keep the constellation static, but make visible particles move on a continuous, user-requested loop.
 assert "TimelineView" not in BACKGROUND
 assert "drawConstellation(in: &context, size: size, phase: 0, motionScale: 0)" in BACKGROUND
 assert "ForEach(0..<14, id: \\.self)" in BACKGROUND
 assert "@State private var particlePhase = 0.0" in BACKGROUND
-assert ".linear(duration: 28).repeatForever(autoreverses: false)" in BACKGROUND
-assert "accessibilityReduceMotion" in BACKGROUND
+assert ".linear(duration: 14).repeatForever(autoreverses: false)" in BACKGROUND
+assert "x: CGFloat(sin(orbit) * 28)" in BACKGROUND
+assert "y: CGFloat(cos(orbit * 0.73) * 30)" in BACKGROUND
+assert "accessibilityReduceMotion" not in BACKGROUND
 assert "particlePhase = 1" in BACKGROUND
 
 # The whole dark card toggles on tap and uses a circular selection indicator instead of a slider.
@@ -31,10 +33,13 @@ assert "Toque para desativar este patch" in card
 assert "Toque para ativar este patch" in card
 assert "RoundedRectangle(cornerRadius: 21, style: .continuous)" in card
 assert "AngularGradient(" in card and "repeatForever(autoreverses: false)" in card
-assert ".linear(duration: 6).repeatForever(autoreverses: false)" in card
-assert "Color(red: 0.96, green: 0.055, blue: 0.12)" in card
+assert ".linear(duration: 4).repeatForever(autoreverses: false)" in card
+assert "borderPhase = 1" in card
+assert "startAngle: .degrees(-90 + borderPhase * 360)" in card
+assert "Color(red: 0.44, green: 0.008, blue: 0.035).opacity(0.92)" in card
+assert "Color(red: 1.0, green: 0.18, blue: 0.25)" in card
 assert "rotatingGlow" in card and "rotatingBorder" in card
-assert "accessibilityReduceMotion" in card
+assert "accessibilityReduceMotion" not in card
 
 # A running operation shows progress only on its own card; other cards stay stable and locked.
 assert "let isOperationLocked: Bool" in DESIGN
