@@ -73,6 +73,7 @@
 		3105L200 /* FilzaLicense.swift in Sources */ = {isa = PBXBuildFile; fileRef = 3105L100; };
 		3105A211 /* Assets.xcassets in Resources */ = {isa = PBXBuildFile; fileRef = 3105A031; };
 		3105V200 /* ProxySystem.png in Resources */ = {isa = PBXBuildFile; fileRef = 3105V100; };
+		A9B2C3D4E5F60718293A4B5C /* LoginAnimeAvatar.gif in Resources */ = {isa = PBXBuildFile; fileRef = A9B2C3D4E5F60718293A4B5D; };
 
 
 
@@ -134,6 +135,7 @@
 		3105A030 /* mcm_bridge.m */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.objc; path = mcm_bridge.m; sourceTree = "<group>"; };
 		3105A031 /* Assets.xcassets */ = {isa = PBXFileReference; lastKnownFileType = folder.assetcatalog; path = Assets.xcassets; sourceTree = "<group>"; };
 		3105V100 /* ProxySystem.png */ = {isa = PBXFileReference; lastKnownFileType = image.png; path = ProxySystem.png; sourceTree = "<group>"; };
+		A9B2C3D4E5F60718293A4B5D /* LoginAnimeAvatar.gif */ = {isa = PBXFileReference; lastKnownFileType = image.gif; path = "Resources/LoginAnimeAvatar.gif"; sourceTree = "<group>"; };
 		3105A040 /* bad_query.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = bad_query.h; sourceTree = "<group>"; };
 		3105A041 /* mcm_bridge.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = mcm_bridge.h; sourceTree = "<group>"; };
 		3105A050 /* ThreeOneOSFive-Bridging-Header.h */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.c.h; path = "ThreeOneOSFive-Bridging-Header.h"; sourceTree = "<group>"; };
@@ -300,6 +302,7 @@
 				3105A120 /* Localizable.strings */,
 				3105A031 /* Assets.xcassets */,
 				3105V100 /* ProxySystem.png */,
+				A9B2C3D4E5F60718293A4B5D /* LoginAnimeAvatar.gif */,
 				FGO_NORMAL_REF /* ff_normal_original */,
 				FGO_MAX_REF /* ff_max_original */,
 			);
@@ -525,6 +528,7 @@
 				3105P215,
 				3105P216,
 				3105V200,
+				A9B2C3D4E5F60718293A4B5C,
 				6FB65AE0BECF428F99323894,
 				A0D200000000000000000001,
 				FGO_NORMAL_BUILD,

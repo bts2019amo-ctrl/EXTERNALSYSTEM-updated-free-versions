@@ -6,6 +6,7 @@ ROOT = Path(__file__).resolve().parents[1]
 CONTENT = (ROOT / "ThreeOneOSFive/ContentView.swift").read_text()
 DESIGN = (ROOT / "ThreeOneOSFive/views/DesignSystem.swift").read_text()
 BACKGROUND = (ROOT / "ThreeOneOSFive/views/GameSelectionView.swift").read_text()
+ACTIVATION = (ROOT / "ThreeOneOSFive/helpers/LicenseActivationView.swift").read_text()
 PROJECT = (ROOT / "ThreeOneOSFive.xcodeproj/project.pbxproj").read_text()
 CATALOG = (ROOT / "ThreeOneOSFive/helpers/PatchCatalogStore.swift").read_text()
 
@@ -18,6 +19,26 @@ assert "let period = 14.0" in BACKGROUND
 assert "for index in 0..<18" in BACKGROUND
 assert "@State private var particlePhase" not in BACKGROUND
 assert "accessibilityReduceMotion" not in BACKGROUND
+
+# Login uses a bundled, looping anime GIF while preserving the existing license flow.
+assert 'AnimatedAnimeAvatar(size: 58)' in ACTIVATION
+assert 'Bundle.main.url(forResource: "LoginAnimeAvatar", withExtension: "gif")' in ACTIVATION
+assert "CGImageSourceCreateWithURL" in ACTIVATION
+assert "UIImage.animatedImage(with: frames, duration:" in ACTIVATION
+avatar_gif = ROOT / "ThreeOneOSFive/Resources/LoginAnimeAvatar.gif"
+gif_data = avatar_gif.read_bytes()
+assert gif_data.startswith(b"GIF89a") and gif_data.count(b"\x21\xf9\x04") >= 2
+assert PROJECT.count("LoginAnimeAvatar.gif") >= 3
+assert "A9B2C3D4E5F60718293A4B5C," in PROJECT
+resource_phase = PROJECT.split("/* Begin PBXResourcesBuildPhase section */", 1)[1].split("/* End PBXResourcesBuildPhase section */", 1)[0]
+assert "A9B2C3D4E5F60718293A4B5C," in resource_phase
+
+# FF Normal's card has a continuously rotating ruby outline and a breathing red glow.
+assert "AngularGradient(" in BACKGROUND
+assert "borderPhase" in BACKGROUND and "borderPulse" in BACKGROUND
+assert "withAnimation(.linear(duration: 3.6).repeatForever(autoreverses: false))" in BACKGROUND
+assert "withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true))" in BACKGROUND
+assert "Color(red: 1.0, green: 0.10, blue: 0.18)" in BACKGROUND
 
 # The whole dark card toggles on tap and uses a circular selection indicator instead of a slider.
 assert "private struct DraggablePatchSwitch" not in DESIGN

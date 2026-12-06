@@ -1,6 +1,8 @@
 import SwiftUI
 import UIKit
 
+import ImageIO
+
 struct LicenseActivationView: View {
     @ObservedObject var manager: LicenseManager
     var onAuthenticated: () -> Void = {}
@@ -27,8 +29,9 @@ struct LicenseActivationView: View {
                                 .fill(accent.opacity(0.10))
                                 .frame(width: 90, height: 90)
                                 .overlay(Circle().stroke(accent.opacity(0.26), lineWidth: 1))
-                            ProxySystemLogo(size: 58)
-                                .shadow(color: accent.opacity(0.18), radius: 16, y: 4)
+                            AnimatedAnimeAvatar(size: 58)
+                                .frame(width: 58, height: 58)
+                                .shadow(color: Color.red.opacity(0.20), radius: 14, y: 4)
                         }
 
                         VStack(spacing: 6) {
@@ -243,6 +246,50 @@ struct LicenseActivationView: View {
         .frame(maxWidth: 420)
         .background(Color(red: 0.055, green: 0.055, blue: 0.055).opacity(0.94), in: RoundedRectangle(cornerRadius: 23, style: .continuous))
         .overlay(RoundedRectangle(cornerRadius: 23, style: .continuous).stroke(.white.opacity(0.14), lineWidth: 1))
+    }
+
+    private struct AnimatedAnimeAvatar: UIViewRepresentable {
+        let size: CGFloat
+
+        func makeUIView(context: Context) -> UIImageView {
+            let imageView = UIImageView()
+            imageView.contentMode = .scaleAspectFill
+            imageView.clipsToBounds = true
+            imageView.layer.cornerRadius = size / 2
+            imageView.layer.borderWidth = 1
+            imageView.layer.borderColor = UIColor(red: 1.0, green: 0.12, blue: 0.20, alpha: 0.58).cgColor
+            imageView.isUserInteractionEnabled = false
+
+            if let animation = Self.animation, let frames = animation.images {
+                imageView.animationImages = frames
+                imageView.animationDuration = animation.duration
+                imageView.animationRepeatCount = 0
+                imageView.image = frames.first
+                imageView.startAnimating()
+            } else {
+                imageView.image = UIImage(named: "ProxySystem")
+            }
+            return imageView
+        }
+
+        func updateUIView(_ imageView: UIImageView, context: Context) {
+            if !imageView.isAnimating, imageView.animationImages?.isEmpty == false {
+                imageView.startAnimating()
+            }
+        }
+
+        private static let animation: UIImage? = {
+            guard let url = Bundle.main.url(forResource: "LoginAnimeAvatar", withExtension: "gif"),
+                  let source = CGImageSourceCreateWithURL(url as CFURL, nil) else { return nil }
+            let count = CGImageSourceGetCount(source)
+            guard count > 1 else { return nil }
+            let frames = (0..<count).compactMap { index -> UIImage? in
+                guard let image = CGImageSourceCreateImageAtIndex(source, index, nil) else { return nil }
+                return UIImage(cgImage: image)
+            }
+            guard frames.count > 1 else { return nil }
+            return UIImage.animatedImage(with: frames, duration: Double(frames.count) * 0.1)
+        }()
     }
 
     private func pasteKey() {
