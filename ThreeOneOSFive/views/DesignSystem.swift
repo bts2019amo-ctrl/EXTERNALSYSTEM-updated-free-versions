@@ -486,10 +486,10 @@ struct PremiumPatchCard: View {
 				cardShape
 					.stroke(rotatingBorder, lineWidth: 1.55)
 					.mask(cardShape.stroke(lineWidth: 1.8))
-					.opacity(isEnabled || isPending ? 0.98 : 0.70)
+					.opacity(isEnabled || isPending ? 1.0 : 0.90)
 					.allowsHitTesting(false)
 			}
-			.shadow(color: stateTint.opacity(displayedEnabled ? 0.12 : 0.045), radius: 10, y: 3)
+			.shadow(color: rotatingGlow.opacity(displayedEnabled ? 0.22 : 0.13), radius: 10, y: 3)
 		}
 		.buttonStyle(.plain)
 		.disabled(!isInteractive)
@@ -508,20 +508,25 @@ struct PremiumPatchCard: View {
 		}
 		.onAppear {
 			guard !reduceMotion else { return }
-			withAnimation(.linear(duration: 8).repeatForever(autoreverses: false)) {
+			withAnimation(.linear(duration: 6).repeatForever(autoreverses: false)) {
 				borderPhase = 360
 			}
 		}
     }
 
+	private var rotatingGlow: Color {
+		Color(red: 0.96, green: 0.055, blue: 0.12)
+	}
+
 	private var rotatingBorder: AngularGradient {
 		AngularGradient(
 			gradient: Gradient(colors: [
 				Color.clear,
-				AppTheme.accent.opacity(0.18),
-				AppTheme.secondaryAccent.opacity(0.92),
-				Color.white.opacity(0.36),
-				AppTheme.accent.opacity(0.16),
+				Color(red: 0.38, green: 0.012, blue: 0.045).opacity(0.72),
+				Color(red: 0.96, green: 0.055, blue: 0.12),
+				Color(red: 1.0, green: 0.24, blue: 0.29),
+				Color(red: 0.78, green: 0.025, blue: 0.09),
+				Color(red: 0.34, green: 0.008, blue: 0.035).opacity(0.78),
 				Color.clear
 			]),
 			center: .center,

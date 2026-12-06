@@ -26,6 +26,9 @@ assert "Toque para desativar este patch" in card
 assert "Toque para ativar este patch" in card
 assert "RoundedRectangle(cornerRadius: 21, style: .continuous)" in card
 assert "AngularGradient(" in card and "repeatForever(autoreverses: false)" in card
+assert ".linear(duration: 6).repeatForever(autoreverses: false)" in card
+assert "Color(red: 0.96, green: 0.055, blue: 0.12)" in card
+assert "rotatingGlow" in card and "rotatingBorder" in card
 assert "accessibilityReduceMotion" in card
 
 # A running operation shows progress only on its own card; other cards stay stable and locked.
@@ -77,4 +80,4 @@ assert "Color(red: 1.00, green: 0.02, blue: 0.04)" not in CONTENT
 assert "Color(red: 0.55, green: 0.00, blue: 0.00)" not in CONTENT
 assert re.search(r"static let rgbRed = Color\(red: 0\.59, green: 0\.64, blue: 0\.73\)", DESIGN)
 
-print("UI smoothness, circular patch cards, animated dark borders, prefetched icons, audio resources, and neutral palette checks passed.")
+print("UI smoothness, circular patch cards, infinite ruby-red border loop, prefetched icons, audio resources, and neutral palette checks passed.")
