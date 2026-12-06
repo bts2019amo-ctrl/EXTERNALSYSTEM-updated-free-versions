@@ -199,7 +199,7 @@ struct OnboardingView: View {
                     .padding(.horizontal, 22)
             }
             VStack(alignment: .leading, spacing: 10) {
-                versionRow(icon: "arrow.triangle.2.circlepath", title: "iOS 16", value: ExploitSupportPolicy.airLiftIOS16Range, color: .orange)
+                                versionRow(icon: "checkmark.circle.fill", title: "iOS 16", value: ExploitSupportPolicy.verifiedIOS16Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range, color: .green)
                 versionRow(icon: "checkmark.circle.fill", title: "iOS 26", value: ExploitSupportPolicy.verifiedIOS26Range, color: .green)
@@ -222,7 +222,6 @@ struct OnboardingView: View {
                 }
                 .padding(12)
                  .background(Color(uiColor: .secondarySystemBackground), in: RoundedRectangle(cornerRadius: 10, style: .continuous))
-                versionRow(icon: "checkmark.circle.fill", title: "iOS 27.3 Beta 1", value: "24C5037i", color: .green)
             }
             .padding(.horizontal, 20)
             Text(language.text("onboarding.versions_footer", AppInfo.osVersion, AppInfo.osBuild))

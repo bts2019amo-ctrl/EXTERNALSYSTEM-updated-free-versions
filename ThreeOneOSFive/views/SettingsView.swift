@@ -79,8 +79,8 @@ struct SettingsView: View {
                             }
                         }
 
-                        settingsCard("VERSÕES COMPATÍVEIS", subtitle: "iOS 16: apenas AirLift já pareado", icon: "checkmark.shield.fill") {
-                            settingRow("iOS 16 · sem exploit nativo", value: ExploitSupportPolicy.airLiftIOS16Range)
+                        settingsCard("VERSÕES COMPATÍVEIS", subtitle: "Versões do iOS verificadas", icon: "checkmark.shield.fill") {
+                            settingRow("iOS 16", value: ExploitSupportPolicy.verifiedIOS16Range)
                             settingRow("iOS 17", value: ExploitSupportPolicy.verifiedIOS17Range)
                             settingRow("iOS 18", value: ExploitSupportPolicy.verifiedIOS18Range)
                             settingRow("iOS 26", value: ExploitSupportPolicy.verifiedIOS26Range)
@@ -94,9 +94,6 @@ struct SettingsView: View {
                                         .font(.system(size: 11, weight: .medium, design: .monospaced))
                                         .foregroundStyle(.white.opacity(0.68))
                                 }
-                                Text("iOS 27.3 Beta 1 · 24C5037i")
-                                    .font(.system(size: 11, weight: .medium, design: .monospaced))
-                                    .foregroundStyle(.white.opacity(0.68))
                             }
                             .padding(.top, 8)
                         }

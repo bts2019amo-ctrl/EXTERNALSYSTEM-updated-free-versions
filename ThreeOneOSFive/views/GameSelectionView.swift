@@ -21,7 +21,7 @@ struct GameSelectionView: View {
 
                     Text("Escolha seu jogo para continuar")
                         .font(.subheadline.weight(.medium))
-                        .foregroundStyle(AppTheme.accent.opacity(0.9))
+                        .foregroundStyle(.white.opacity(0.62))
                         .padding(.top, 5)
 
                     Button(action: onSelectFreeFireNormal) {
@@ -64,7 +64,7 @@ struct GameSelectionView: View {
                             RoundedRectangle(cornerRadius: 21, style: .continuous)
                                 .stroke(
                                     LinearGradient(
-                                        colors: [AppTheme.accent.opacity(0.78), AppTheme.accent.opacity(0.18)],
+                                        colors: [AppTheme.accent.opacity(0.42), Color.white.opacity(0.08)],
                                         startPoint: .topLeading,
                                         endPoint: .bottomTrailing
                                     ),
