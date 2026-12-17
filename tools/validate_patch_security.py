@@ -257,11 +257,10 @@ def main() -> int:
             "app entry presents calculator, current-license login, game selection and dashboard in order")
     game_selection = read("ThreeOneOSFive/views/GameSelectionView.swift")
     require('Text("FF NORMAL")' in game_selection
+            and 'Text("FF MAX")' in game_selection
             and 'Image("FreeFireNormal")' in game_selection
-            and "MAX" not in game_selection
-            and 'subtitle: "MAX"' not in view
-            and 'freefiremax' not in view,
-            "entry and dashboard expose only the FF Normal game choice")
+            and 'Free Fire MAX' in game_selection,
+            "entry exposes FF Normal and FF MAX with the shared game icon")
     info = plistlib.loads((APP / "Info.plist").read_bytes())
     require(info.get("CFBundleShortVersionString") == "5.0.12"
             and info.get("CFBundleVersion") == "23",
