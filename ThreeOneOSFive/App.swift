@@ -13,6 +13,7 @@ struct ThreeOneOSFiveApp: App {
     @State private var calculatorUnlocked = false
     @State private var hasAuthenticated = false
     @State private var hasSelectedGame = false
+    @State private var selectedGame: SelectedGame = .ffNormal
     @State private var securityBlocked: Bool
     @Environment(\.scenePhase) private var scenePhase
 
@@ -68,16 +69,26 @@ struct ThreeOneOSFiveApp: App {
                         withAnimation(.easeInOut(duration: 0.22)) {
                             hasAuthenticated = true
                             hasSelectedGame = false
+                            selectedGame = .ffNormal
                         }
                     }
                 } else if !hasSelectedGame {
-                    GameSelectionView {
-                        withAnimation(.easeInOut(duration: 0.22)) {
-                            hasSelectedGame = true
+                    GameSelectionView(
+                        onSelectFreeFireNormal: {
+                            selectedGame = .ffNormal
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                hasSelectedGame = true
+                            }
+                        },
+                        onSelectFreeFireMax: {
+                            selectedGame = .ffMax
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                hasSelectedGame = true
+                            }
                         }
-                    }
+                    )
                 } else {
-                    ContentView()
+                    ContentView(selectedGame: selectedGame)
                         .environmentObject(licenseManager)
                 }
                 }

@@ -407,9 +407,12 @@ final class PatchCatalogStore: ObservableObject {
         let filename = item.localFilename
         let itemID = item.id
         let categoryKey = Self.normalizedCategory(item.cat)
+        let selectedGameKey = item.game ?? SelectedGame.ffNormal.rawValue
         let sameCategoryPeers = categoryKey.map { selectedCategory in
             items.filter { candidate in
-                candidate.id != item.id && Self.normalizedCategory(candidate.cat) == selectedCategory
+                candidate.id != item.id
+                    && (candidate.game ?? SelectedGame.ffNormal.rawValue) == selectedGameKey
+                    && Self.normalizedCategory(candidate.cat) == selectedCategory
             }
         } ?? []
 

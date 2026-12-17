@@ -4,6 +4,7 @@ import AVFoundation
 
 
 struct ContentView: View {
+    let selectedGame: SelectedGame
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appState: AppState
     @State private var showSettings = false
@@ -75,13 +76,14 @@ struct ContentView: View {
     }
 
     var filteredLocalItems: [PatchLibraryItem] {
-        patchStore.items.filter { item in
-            matchesSelectedCategory(item)
+            patchStore.items.filter { item in
+            matchesSelectedGame(item) && matchesSelectedCategory(item)
         }
     }
 
     private var remotePlaceholderItems: [FilzaLicense.CatalogItem] {
         onlineCatalog.items.filter { remote in
+            guard matchesSelectedGame(remote) else { return false }
             guard PatchCatalog.Category(remoteFeature: remote.cat) == selectedGameTab.category else { return false }
             return !patchStore.items.contains { $0.packageURL.lastPathComponent == remote.localFilename }
         }
@@ -101,6 +103,18 @@ struct ContentView: View {
         }
 
         return false
+    }
+
+    private func matchesSelectedGame(_ remote: FilzaLicense.CatalogItem) -> Bool {
+        (remote.game ?? SelectedGame.ffNormal.rawValue) == selectedGame.rawValue
+    }
+
+    private func matchesSelectedGame(_ item: PatchLibraryItem) -> Bool {
+        let filename = item.packageURL.lastPathComponent
+        guard let remote = onlineCatalog.items.first(where: { $0.localFilename == filename }) else {
+            return selectedGame == .ffNormal
+        }
+        return matchesSelectedGame(remote)
     }
 
     private let persistedPatchIDsKey = "com.hyperregedit.appliedPatchIDs"

@@ -1,7 +1,20 @@
 import SwiftUI
 
+enum SelectedGame: String, Codable {
+    case ffNormal = "ff_normal"
+    case ffMax = "ff_max"
+
+    var displayName: String {
+        switch self {
+        case .ffNormal: return "FF NORMAL"
+        case .ffMax: return "FF MAX"
+        }
+    }
+}
+
 struct GameSelectionView: View {
     let onSelectFreeFireNormal: () -> Void
+    let onSelectFreeFireMax: () -> Void
     @State private var borderPhase: Double = 0
     @State private var borderPulse = false
 
@@ -99,7 +112,7 @@ struct GameSelectionView: View {
                         }
                     }
 
-                    Button(action: onSelectFreeFireNormal) {
+                    Button(action: onSelectFreeFireMax) {
                         HStack(spacing: 16) {
                             Image("FreeFireNormal")
                                 .resizable()

@@ -224,6 +224,7 @@ enum FilzaLicense {
         let url: String
         let file: String
         let cat: String?
+        let game: String?
         let password: String?
         let extra: Bool?
         let rank: Int?
@@ -334,6 +335,7 @@ enum FilzaLicense {
                     url: packageURL,
                     file: file,
                     cat: category.rawValue,
+                    game: o["game"] as? String ?? SelectedGame.ffNormal.rawValue,
                     // PatchHub publishes `password`; accept its storage name as
                     // a compatibility fallback so a VPS with the newer API
                     // cannot silently drop the automatic unlock credential.

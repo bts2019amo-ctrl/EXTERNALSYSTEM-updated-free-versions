@@ -248,8 +248,9 @@ def main() -> int:
     flow_markers = [
         "CalculadoraIPhoneView {",
         "LicenseActivationView(manager: licenseManager)",
-        "GameSelectionView {",
-        "ContentView()",
+        "GameSelectionView(",
+        "onSelectFreeFireMax:",
+        "ContentView(selectedGame: selectedGame)",
     ]
     flow_positions = [app_entry.find(marker) for marker in flow_markers]
     require(all(position >= 0 for position in flow_positions)
