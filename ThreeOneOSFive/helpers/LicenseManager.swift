@@ -34,6 +34,7 @@ final class LicenseManager: ObservableObject {
     func beginLaunchSession() {
         // Re-validate on every launch; don't trust stale local state alone.
         isActive = false
+        PatchCatalogStore.shared.suspendSession()
         if hasRememberedValidKey, string(for: keyAccount) != nil {
             message = "Verificando licença…"
             // Background re-check so we catch revoked keys
@@ -89,6 +90,7 @@ final class LicenseManager: ObservableObject {
                         self.expirationDate = nil
                         self.delete(self.expirationAccount)
                     }
+                    if self.isActive { self.startPatchHubSession(key: trimmed) }
                 } else {
                     self.isActive = false
                     self.clearStoredLicense()
@@ -122,10 +124,12 @@ final class LicenseManager: ObservableObject {
                 self.expirationDate = date
                 self.save(exp, for: self.expirationAccount)
                 self.isActive = true
+                self.startPatchHubSession(key: stored)
             } else {
                 self.expirationDate = nil
                 self.delete(self.expirationAccount)
                 self.isActive = true
+                self.startPatchHubSession(key: stored)
             }
         }
     }
@@ -133,8 +137,14 @@ final class LicenseManager: ObservableObject {
     func rememberedKey() -> String? { string(for: keyAccount) }
 
     func refresh() {
-        isActive = hasRememberedValidKey
-        message = isActive ? "Ready to use" : "Key required — enter your access key"
+        guard hasRememberedValidKey, string(for: keyAccount) != nil else {
+            isActive = false
+            clearPatchSession()
+            message = "Key required — enter your access key"
+            return
+        }
+        isActive = false
+        Task { await revalidateStoredKey() }
     }
 
     func deactivate() {
@@ -153,6 +163,10 @@ final class LicenseManager: ObservableObject {
 
     private func clearPatchSession() {
         PatchCatalogStore.shared.clearForInvalidLicense()
+    }
+
+    private func startPatchHubSession(key: String) {
+        PatchCatalogStore.shared.activateSession(clientKey: key, deviceID: FilzaLicense.deviceHWID())
     }
 
     // MARK: - Keychain helpers

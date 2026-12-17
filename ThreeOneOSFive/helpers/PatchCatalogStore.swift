@@ -1,5 +1,6 @@
 import Foundation
 import SwiftUI
+import CryptoKit
 
 /// Downloads and applies patch packages from the online catalog.
 ///
@@ -22,20 +23,16 @@ final class PatchCatalogStore: ObservableObject {
     private var eventStreamTask: Task<Void, Never>?
     private let remoteIndexKey = "PatchHub.remotePackageFilenames.v1"
     private let catalogCacheKey = "PatchHub.catalog.cache.v1"
+    private var clientKey: String?
+    private var clientDeviceID: String?
 
     init() {
         cacheDir = (try? PatchProjectLibrary.packageRootURL())
             ?? FileManager.default.urls(for: .applicationSupportDirectory, in: .userDomainMask)[0]
                 .appendingPathComponent(".fp-session", isDirectory: true)
                 .appendingPathComponent(".packages", isDirectory: true)
-        if let data = UserDefaults.standard.data(forKey: catalogCacheKey),
-           let cached = try? JSONDecoder().decode(FilzaLicense.Catalog.self, from: data) {
-            items = cached.items
-        }
-        eventStreamTask = Task { [weak self] in
-            await self?.listenForCatalogChanges()
-        }
-        prefetchIcons(for: items)
+        // Do not hydrate patches or passwords from the legacy unauthenticated cache.
+        UserDefaults.standard.removeObject(forKey: catalogCacheKey)
     }
 
     deinit {
@@ -44,9 +41,35 @@ final class PatchCatalogStore: ObservableObject {
 
     // MARK: - Load catalog + prefetch all files in small batches
 
+    func activateSession(clientKey: String, deviceID: String) {
+        guard !clientKey.isEmpty, !deviceID.isEmpty else {
+            clearForInvalidLicense()
+            return
+        }
+        self.clientKey = clientKey
+        self.clientDeviceID = deviceID
+        if eventStreamTask == nil {
+            eventStreamTask = Task { [weak self] in await self?.listenForCatalogChanges() }
+        }
+        Task { await refresh() }
+    }
+
+    func suspendSession() {
+        eventStreamTask?.cancel()
+        eventStreamTask = nil
+        clientKey = nil
+        clientDeviceID = nil
+        items.removeAll()
+        UserDefaults.standard.removeObject(forKey: catalogCacheKey)
+    }
+
     /// Publishes catalog metadata immediately, then prefetches missing packages
     /// two at a time. The UI must remain usable for the whole prefetch.
     func refresh() async {
+        guard let clientKey, let clientDeviceID else {
+            items.removeAll()
+            return
+        }
         guard !refreshInFlight else { return }
         refreshInFlight = true
         isRefreshing = true
@@ -56,8 +79,13 @@ final class PatchCatalogStore: ObservableObject {
             isRefreshing = false
         }
 
-        let response = await FilzaLicense.fetchCatalog()
+        let response = await FilzaLicense.fetchCatalog(clientKey: clientKey, deviceID: clientDeviceID)
         guard let catalog = response.catalog else {
+            if response.failureMessage == "CLIENT_KEY_REJECTED" {
+                clearForInvalidLicense()
+                downloadError = "A licença não está válida. Os patches remotos foram removidos."
+                return
+            }
             downloadError = response.failureMessage
                 ?? (items.isEmpty
                     ? "Não foi possível carregar as opções. Verifique sua conexão e tente novamente."
@@ -69,10 +97,6 @@ final class PatchCatalogStore: ObservableObject {
         removePackagesNoLongerPublished(keeping: Set(incoming.map { filename(for: $0) }))
         publishCatalogIfChanged(incoming)
         prefetchIcons(for: incoming)
-        if let data = try? JSONEncoder().encode(catalog) {
-            UserDefaults.standard.set(data, forKey: catalogCacheKey)
-        }
-
         guard !incoming.isEmpty else {
             PatchProjectStore.shared.reload()
             downloadError = "Nenhum patch .3105 está publicado no PatchHub no momento. Publique/ative um pacote no site e atualize."
@@ -129,11 +153,16 @@ final class PatchCatalogStore: ObservableObject {
     private func listenForCatalogChanges() async {
         let endpoint = FilzaLicense.patchHubBaseURL.appendingPathComponent("api/mobile/patches/events")
         while !Task.isCancelled {
+            guard let clientKey, let clientDeviceID else { return }
             do {
                 var request = URLRequest(url: endpoint)
                 request.setValue("text/event-stream", forHTTPHeaderField: "Accept")
+                request.setValue("Bearer \(clientKey)", forHTTPHeaderField: "Authorization")
+                request.setValue(clientDeviceID, forHTTPHeaderField: "X-PatchHub-Device-Id")
                 request.timeoutInterval = 0
-                let (bytes, response) = try await URLSession.shared.bytes(for: request)
+                let session = FilzaLicense.hostBoundSession(allowedHost: FilzaLicense.patchHubBaseURL.host ?? "painel.proxysystem.org")
+                defer { session.invalidateAndCancel() }
+                let (bytes, response) = try await session.bytes(for: request)
                 guard let http = response as? HTTPURLResponse,
                       (200..<300).contains(http.statusCode) else {
                     throw URLError(.badServerResponse)
@@ -225,8 +254,11 @@ final class PatchCatalogStore: ObservableObject {
             return await existing.value
         }
 
+        guard let clientKey, let clientDeviceID else {
+            return .failure("A sessão da licença foi encerrada. Entre novamente.")
+        }
         let task = Task.detached(priority: .userInitiated) {
-            await FilzaLicense.downloadItem(item)
+            await FilzaLicense.downloadItem(item, clientKey: clientKey, deviceID: clientDeviceID)
         }
         inFlightDownloads[item.id] = task
         let result = await task.value
@@ -245,7 +277,20 @@ final class PatchCatalogStore: ObservableObject {
             // authentication, and package structure before treating them as ready.
             try PatchProjectLibrary.ensureProtectedAtRest(at: url)
             let data = try PatchProjectLibrary.readPackage(at: url)
+            guard let expectedSize = catalogItem.packageSize,
+                  expectedSize > 0,
+                  expectedSize <= 25 * 1024 * 1024,
+                  data.count == expectedSize,
+                  let expectedHash = catalogItem.packageSha256?.lowercased(),
+                  expectedHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+                  let expectedFormat = catalogItem.packageFormatVersion,
+                  Self.sha256(data) == expectedHash else {
+                throw PatchPackageError.invalidPasswordOrCorruptedPackage
+            }
             let summary = try PatchPackageCodec.inspect(data)
+            guard summary.schemaVersion == expectedFormat else {
+                throw PatchPackageError.unsupportedVersion
+            }
             if summary.isPasswordProtected {
                 guard let password = catalogItem.password?.trimmingCharacters(in: .whitespacesAndNewlines),
                       !password.isEmpty else { throw PatchPackageError.invalidPasswordOrCorruptedPackage }
@@ -257,6 +302,10 @@ final class PatchCatalogStore: ObservableObject {
             try? FileManager.default.removeItem(at: url)
             return false
         }
+    }
+
+    private nonisolated static func sha256(_ data: Data) -> String {
+        SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
     }
 
     private static func normalizedCategory(_ raw: String?) -> String? {
@@ -279,6 +328,7 @@ final class PatchCatalogStore: ObservableObject {
 
     /// Fail closed when the license is invalid or expired.
     func clearForInvalidLicense() {
+        suspendSession()
         for task in inFlightDownloads.values { task.cancel() }
         inFlightDownloads.removeAll()
         items.removeAll()

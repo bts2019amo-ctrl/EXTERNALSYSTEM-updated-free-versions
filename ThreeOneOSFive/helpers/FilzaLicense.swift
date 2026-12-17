@@ -17,17 +17,47 @@ enum PatchHubDownloadOutcome: Sendable {
     case failure(String)
 }
 
-/// Validates login keys through the publicCheckKey tRPC endpoint and consumes
-/// the authenticated PatchHub feed.
+private final class HostBoundRedirectDelegate: NSObject, URLSessionTaskDelegate {
+    private let allowedHost: String
+
+    init(allowedHost: String) {
+        self.allowedHost = allowedHost.lowercased()
+    }
+
+    func urlSession(
+        _ session: URLSession,
+        task: URLSessionTask,
+        willPerformHTTPRedirection response: HTTPURLResponse,
+        newRequest request: URLRequest,
+        completionHandler: @escaping (URLRequest?) -> Void
+    ) {
+        guard let url = request.url,
+              url.scheme?.lowercased() == "https",
+              url.host?.lowercased() == allowedHost else {
+            completionHandler(nil)
+            return
+        }
+        completionHandler(request)
+    }
+}
+
+/// Validates login keys through PatchHub and consumes its authenticated feed.
 enum FilzaLicense {
-    static let keyValidationEndpoint = URL(string: "https://proxysystem.org/api/trpc/proxyKeys.publicCheckKey")!
-    static let patchHubBaseURL = URL(string: "https://painel.proxysystem.org")!
+    static let patchHubBaseURL = URL(string: "https://painel.proxysystem.org/catalogo/patches76")!
     static let timeout: TimeInterval = 15
 
     private static func log(_ message: String) {
         #if DEBUG
         NSLog("[FilzaLicense] %@", message)
         #endif
+    }
+
+    static func hostBoundSession(allowedHost: String) -> URLSession {
+        URLSession(
+            configuration: .ephemeral,
+            delegate: HostBoundRedirectDelegate(allowedHost: allowedHost),
+            delegateQueue: nil
+        )
     }
 
     private static func downloadFailureMessage(_ error: Error, stage: String) -> String {
@@ -101,8 +131,7 @@ enum FilzaLicense {
         return newID
     }
 
-    /// Returns true if the running binary's code signature is intact.
-    /// A cracked/re-signed IPA will fail this check.
+    /// Performs only a basic Mach-O header sanity check; this is not signature attestation.
     static func verifyBinaryIntegrity() -> Bool {
         #if targetEnvironment(simulator)
         return true
@@ -134,9 +163,7 @@ enum FilzaLicense {
 
     // MARK: - Public API
 
-    /// Validate a key with the same tRPC GET contract used by the source app.
-    /// `input` contains JSON shaped as {"json":{"key":"...","deviceId":"..."}}.
-    /// The query-string form is required by this endpoint's publicCheckKey API.
+    /// Validate a key through the PatchHub POST route; credentials never enter a URL.
     static func validate(key: String) async -> FilzaValidationResult {
         let trimmed = key.trimmingCharacters(in: .whitespacesAndNewlines)
         guard !trimmed.isEmpty else {
@@ -149,30 +176,26 @@ enum FilzaLicense {
                                           detail: "App binary modified",
                                           expiresAt: nil, expiration: nil, type: nil, lifetime: nil)
         }
-        let hwid = deviceHWID()
-
         do {
-            let input: [String: Any] = ["json": ["key": trimmed, "deviceId": hwid]]
+            let input: [String: Any] = ["key": trimmed, "deviceId": deviceHWID()]
             let inputData = try JSONSerialization.data(withJSONObject: input)
-            guard let inputJSON = String(data: inputData, encoding: .utf8) else {
-                return FilzaValidationResult(valid: false, message: nil, detail: "Invalid validation request",
-                                              expiresAt: nil, expiration: nil, type: nil, lifetime: nil)
-            }
-            var components = URLComponents(url: keyValidationEndpoint, resolvingAgainstBaseURL: false)!
-            components.queryItems = [URLQueryItem(name: "input", value: inputJSON)]
-            guard let requestURL = components.url else {
-                return FilzaValidationResult(valid: false, message: nil, detail: "Invalid validation URL",
-                                              expiresAt: nil, expiration: nil, type: nil, lifetime: nil)
-            }
-
-            var req = URLRequest(url: requestURL)
-            req.httpMethod = "GET"
+            let validationURL = patchHubBaseURL
+                .appendingPathComponent("api")
+                .appendingPathComponent("mobile")
+                .appendingPathComponent("license")
+                .appendingPathComponent("check")
+            var req = URLRequest(url: validationURL)
+            req.httpMethod = "POST"
+            req.httpBody = inputData
             req.timeoutInterval = timeout
             req.setValue("application/json", forHTTPHeaderField: "Accept")
+            req.setValue("application/json", forHTTPHeaderField: "Content-Type")
 
-            let (data, response) = try await URLSession.shared.data(for: req)
+            let session = hostBoundSession(allowedHost: patchHubBaseURL.host ?? "painel.proxysystem.org")
+            defer { session.invalidateAndCancel() }
+            let (data, response) = try await session.data(for: req)
             let http = (response as? HTTPURLResponse)?.statusCode ?? 0
-            let parsed = parsePublicCheckKeyResponse(data)
+            let parsed = parseMobileLicenseResponse(data)
             guard (200..<300).contains(http) else {
                 return FilzaValidationResult(valid: false,
                                               message: parsed.message,
@@ -184,7 +207,8 @@ enum FilzaLicense {
             }
             return parsed
         } catch {
-            log("key validation request failed: \(error.localizedDescription)")
+            let nsError = error as NSError
+            log("key validation request failed (domain=\(nsError.domain), code=\(nsError.code))")
             return FilzaValidationResult(valid: false, message: nil,
                                           detail: "License validation service unavailable",
                                           expiresAt: nil, expiration: nil, type: nil, lifetime: nil)
@@ -205,6 +229,7 @@ enum FilzaLicense {
         let rank: Int?
         let packageSize: Int?
         let packageSha256: String?
+        let packageFormatVersion: Int?
         let isPasswordProtected: Bool?
 
         var remoteFilename: String {
@@ -241,7 +266,7 @@ enum FilzaLicense {
         return resolved.absoluteString
     }
 
-    static func fetchCatalog() async -> (catalog: Catalog?, failureMessage: String?) {
+    static func fetchCatalog(clientKey: String, deviceID: String) async -> (catalog: Catalog?, failureMessage: String?) {
         do {
             let catalogURL = patchHubBaseURL
                 .appendingPathComponent("api")
@@ -250,7 +275,11 @@ enum FilzaLicense {
             var req = URLRequest(url: catalogURL)
             req.timeoutInterval = 30
             req.setValue("application/json", forHTTPHeaderField: "Accept")
-            let (data, response) = try await URLSession.shared.data(for: req)
+            req.setValue("Bearer \(clientKey)", forHTTPHeaderField: "Authorization")
+            req.setValue(deviceID, forHTTPHeaderField: "X-PatchHub-Device-Id")
+            let session = hostBoundSession(allowedHost: patchHubBaseURL.host ?? "painel.proxysystem.org")
+            defer { session.invalidateAndCancel() }
+            let (data, response) = try await session.data(for: req)
             guard let http = response as? HTTPURLResponse else {
                 return (nil, "Resposta inválida do servidor PatchHub.")
             }
@@ -262,7 +291,7 @@ enum FilzaLicense {
                 let message: String
                 switch http.statusCode {
                 case 401, 403:
-                    message = "O PatchHub recusou a solicitação (HTTP \(http.statusCode))."
+                    return (nil, "CLIENT_KEY_REJECTED")
                 case 429:
                     message = "O PatchHub está temporariamente ocupado. Tente novamente em instantes."
                 default:
@@ -271,18 +300,31 @@ enum FilzaLicense {
                 log("catalog request rejected with HTTP \(http.statusCode)")
                 return (nil, message)
             }
+            guard http.value(forHTTPHeaderField: "Content-Type")?.lowercased().contains("application/json") == true else {
+                log("catalog endpoint returned a non-JSON content type")
+                return (nil, "O servidor do PatchHub retornou uma página HTML em vez da lista JSON. Verifique a rota móvel /api/mobile/catalog.")
+            }
             guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any],
                   let arr = obj["patches"] as? [[String: Any]] else {
                 return (nil, "O PatchHub enviou uma lista de patches inválida.")
             }
-            let items = arr.compactMap { o -> CatalogItem? in
-                guard (o["maintenance"] as? Bool) != true,
+            let activeObjects = arr.filter { ($0["maintenance"] as? Bool) != true }
+            let items = activeObjects.compactMap { o -> CatalogItem? in
+                guard
                       let id = o["id"] as? String,
                       let feature = o["feature"] as? String,
                       let category = PatchCatalog.Category(remoteFeature: feature),
                       let packageURL = patchHubResolvedURL(o["packageURL"] as? String, baseURL: patchHubBaseURL),
                       let file = o["packageFilename"] as? String,
-                      !file.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty else { return nil }
+                      !file.trimmingCharacters(in: .whitespacesAndNewlines).isEmpty,
+                      let packageSize = o["packageSize"] as? Int,
+                      packageSize > 0,
+                      packageSize <= 25 * 1024 * 1024,
+                      let packageSha256 = o["packageSha256"] as? String,
+                      packageSha256.range(of: "^[a-fA-F0-9]{64}$", options: .regularExpression) != nil,
+                      let packageFormatVersion = o["packageFormatVersion"] as? Int,
+                      (1...3).contains(packageFormatVersion),
+                      let isPasswordProtected = o["isPasswordProtected"] as? Bool else { return nil }
                 let iconURL = patchHubResolvedURL(o["iconURL"] as? String, baseURL: patchHubBaseURL)
                 return CatalogItem(
                     id: id,
@@ -297,28 +339,40 @@ enum FilzaLicense {
                     password: (o["password"] as? String) ?? (o["packagePassword"] as? String),
                     extra: o["extra"] as? Bool,
                     rank: o["rank"] as? Int,
-                    packageSize: o["packageSize"] as? Int,
-                    packageSha256: o["packageSha256"] as? String,
-                    isPasswordProtected: o["isPasswordProtected"] as? Bool
+                    packageSize: packageSize,
+                    packageSha256: packageSha256.lowercased(),
+                    packageFormatVersion: packageFormatVersion,
+                    isPasswordProtected: isPasswordProtected
                 )
             }
-            guard arr.isEmpty || !items.isEmpty else {
+            guard activeObjects.count == items.count else {
                 return (nil, "O site listou patches, mas nenhum tem categoria, URL HTTPS e nome de arquivo compatíveis com o app.")
             }
             return (Catalog(items: items), nil)
         } catch {
-            log("catalog request failed: \(error.localizedDescription)")
+            let nsError = error as NSError
+            log("catalog request failed (domain=\(nsError.domain), code=\(nsError.code))")
             return (nil, "Não foi possível conectar ao PatchHub. Verifique a conexão e tente novamente.")
         }
     }
 
-    /// Download and validate one package from the public PatchHub feed.
+    /// Download and validate a package from the authenticated PatchHub endpoint.
     @discardableResult
-    static func downloadItem(_ item: CatalogItem) async -> PatchHubDownloadOutcome {
+    static func downloadItem(_ item: CatalogItem, clientKey: String, deviceID: String) async -> PatchHubDownloadOutcome {
         guard let url = URL(string: item.url),
               url.scheme?.lowercased() == "https",
               url.host?.lowercased() == patchHubBaseURL.host?.lowercased() else {
             return .failure("O link do pacote não usa HTTPS no domínio autorizado do PatchHub.")
+        }
+        guard let expectedSize = item.packageSize,
+              expectedSize > 0,
+              expectedSize <= 25 * 1024 * 1024,
+              let expectedHash = item.packageSha256?.lowercased(),
+              expectedHash.range(of: "^[a-f0-9]{64}$", options: .regularExpression) != nil,
+              let expectedFormat = item.packageFormatVersion,
+              (1...3).contains(expectedFormat),
+              let publishedProtection = item.isPasswordProtected else {
+            return .failure("O catálogo não publicou metadados completos de integridade do pacote.")
         }
         guard let destDir = try? PatchProjectLibrary.packageRootURL() else {
             return .failure("Não foi possível abrir o cache protegido do app.")
@@ -330,10 +384,16 @@ enum FilzaLicense {
             let config = URLSessionConfiguration.ephemeral
             config.timeoutIntervalForRequest = 120
             config.timeoutIntervalForResource = 600
-            let session = URLSession(configuration: config)
+            let session = URLSession(
+                configuration: config,
+                delegate: HostBoundRedirectDelegate(allowedHost: patchHubBaseURL.host ?? "painel.proxysystem.org"),
+                delegateQueue: nil
+            )
             defer { session.invalidateAndCancel() }
             var request = URLRequest(url: url)
             request.setValue("application/octet-stream", forHTTPHeaderField: "Accept")
+            request.setValue("Bearer \(clientKey)", forHTTPHeaderField: "Authorization")
+            request.setValue(deviceID, forHTTPHeaderField: "X-PatchHub-Device-Id")
             let (tmp, response) = try await session.download(for: request)
             stage = "HTTP response validation"
             guard let http = response as? HTTPURLResponse else {
@@ -348,18 +408,18 @@ enum FilzaLicense {
             }
             let data = try Data(contentsOf: tmp, options: .mappedIfSafe)
             stage = "package validation"
-            if let expectedSize = item.packageSize, data.count != expectedSize {
+            if data.count != expectedSize {
                 return .failure("O tamanho do pacote recebido não corresponde ao catálogo.")
             }
-            if let expectedHash = item.packageSha256?.lowercased(), expectedHash.count == 64 {
-                let actualHash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
-                guard actualHash == expectedHash else {
-                    return .failure("A assinatura SHA-256 do pacote não corresponde ao catálogo.")
-                }
+            let actualHash = SHA256.hash(data: data).map { String(format: "%02x", $0) }.joined()
+            guard actualHash == expectedHash else {
+                return .failure("A assinatura SHA-256 do pacote não corresponde ao catálogo.")
             }
             let summary = try PatchPackageCodec.inspect(data)
-            if let publishedProtection = item.isPasswordProtected,
-               publishedProtection != summary.isPasswordProtected {
+            guard summary.schemaVersion == expectedFormat else {
+                return .failure("A versão do formato do pacote não corresponde ao catálogo.")
+            }
+            if publishedProtection != summary.isPasswordProtected {
                 return .failure("O estado de proteção do pacote não corresponde ao catálogo.")
             }
             if summary.isPasswordProtected {
@@ -387,11 +447,17 @@ enum FilzaLicense {
             // Final read/inspect gate: never report success for a corrupt or empty package.
             stage = "cache verification"
             let published = try PatchProjectLibrary.readPackage(at: dest)
-            _ = try PatchPackageCodec.inspect(published)
+            let publishedSummary = try PatchPackageCodec.inspect(published)
+            guard published.count == expectedSize,
+                  SHA256.hash(data: published).map({ String(format: "%02x", $0) }).joined() == expectedHash,
+                  publishedSummary.schemaVersion == expectedFormat,
+                  publishedSummary.isPasswordProtected == publishedProtection else {
+                throw PatchPackageError.invalidPasswordOrCorruptedPackage
+            }
             return .success(dest)
         } catch {
             let nsError = error as NSError
-            log("catalog download failed for item \(item.id) at \(stage) (domain=\(nsError.domain), code=\(nsError.code))")
+            log("catalog download failed at \(stage) (domain=\(nsError.domain), code=\(nsError.code))")
             return .failure(downloadFailureMessage(error, stage: stage))
         }
     }
@@ -403,7 +469,7 @@ enum FilzaLicense {
         return nil
     }
 
-    private static func parsePublicCheckKeyResponse(_ data: Data) -> FilzaValidationResult {
+    private static func parseMobileLicenseResponse(_ data: Data) -> FilzaValidationResult {
         guard let obj = try? JSONSerialization.jsonObject(with: data) as? [String: Any] else {
             return FilzaValidationResult(valid: false, message: nil, detail: "Bad JSON",
                                          expiresAt: nil, expiration: nil, type: nil, lifetime: nil)
