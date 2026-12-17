@@ -81,6 +81,16 @@ struct ContentView: View {
         }
     }
 
+    private var visibleGameTabs: [GameTab] {
+        GameTab.allCases.filter { onlineCatalog.enabledFeatures.contains($0.category) }
+    }
+
+    private func selectValidGameTab() {
+        guard !visibleGameTabs.contains(selectedGameTab), let first = visibleGameTabs.first else { return }
+        selectedGameTab = first
+        selectedMainPage = 0
+    }
+
     private var remotePlaceholderItems: [FilzaLicense.CatalogItem] {
         onlineCatalog.items.filter { remote in
             guard matchesSelectedGame(remote) else { return false }
@@ -272,7 +282,7 @@ struct ContentView: View {
                 }
                 .padding(.bottom, 4)
 
-                ForEach(GameTab.allCases, id: \.self) { tab in
+                ForEach(visibleGameTabs, id: \.self) { tab in
                     let selected = selectedMainPage == 0 && selectedGameTab == tab
                     Button {
                         guard !selectionTapLocked else { return }
@@ -438,7 +448,11 @@ struct ContentView: View {
             restorePersistedPatchIDs()
             patchStore.reload()
             Task { await onlineCatalog.refresh() }
+            selectValidGameTab()
             reconnectSavedAirLiftIfNeeded()
+        }
+        .onChange(of: onlineCatalog.enabledFeatures) { _ in
+            selectValidGameTab()
         }
         .onChange(of: scenePhase, perform: { phase in
             if phase == .background {

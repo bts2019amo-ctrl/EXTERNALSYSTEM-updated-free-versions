@@ -160,7 +160,6 @@ enum AppUpdateChecker {
             }
             let decoded = try JSONDecoder().decode(Response.self, from: data)
             guard let update = decoded.update,
-                  (update.buildNumber > currentBuild || isNewer(update.version, than: currentVersion)),
                   let url = URL(string: update.downloadURL),
                   url.scheme?.lowercased() == "https",
                   let host = url.host?.lowercased(),

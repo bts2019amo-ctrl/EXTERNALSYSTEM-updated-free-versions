@@ -14,6 +14,8 @@ final class PatchCatalogStore: ObservableObject {
     @Published var downloadError: String? = nil
     @Published var activeID: String?
     @Published private(set) var isRefreshing = false
+    @Published private(set) var enabledGames: Set<String> = Set(SelectedGame.allCases.map(\.rawValue))
+    @Published private(set) var enabledFeatures: Set<PatchCatalog.Category> = Set(PatchCatalog.Category.allCases)
     private var enabledIDs: Set<String> = []
 
     private let cacheDir: URL
@@ -61,6 +63,8 @@ final class PatchCatalogStore: ObservableObject {
         clientKey = nil
         clientDeviceID = nil
         items.removeAll()
+        enabledGames = Set(SelectedGame.allCases.map(\.rawValue))
+        enabledFeatures = Set(PatchCatalog.Category.allCases)
         UserDefaults.standard.removeObject(forKey: catalogCacheKey)
     }
 
@@ -94,9 +98,13 @@ final class PatchCatalogStore: ObservableObject {
             return
         }
 
-        let incoming = catalog.items
+        let incoming = catalog.items.filter { item in
+            let game = (item.game ?? SelectedGame.ffNormal.rawValue).lowercased()
+            let feature = PatchCatalog.Category(remoteFeature: item.cat)
+            return enabledGamesFor(catalog).contains(game) && feature.map(enabledFeaturesFor(catalog).contains) == true
+        }
         removePackagesNoLongerPublished(keeping: Set(incoming.map { filename(for: $0) }))
-        publishCatalogIfChanged(incoming)
+        publishCatalogIfChanged(incoming, catalog: catalog)
         prefetchIcons(for: incoming)
         guard !incoming.isEmpty else {
             PatchProjectStore.shared.reload()
@@ -193,10 +201,26 @@ final class PatchCatalogStore: ObservableObject {
         }
     }
 
-    private func publishCatalogIfChanged(_ incoming: [FilzaLicense.CatalogItem]) {
+    private func publishCatalogIfChanged(_ incoming: [FilzaLicense.CatalogItem], catalog: FilzaLicense.Catalog) {
+        let newGames = enabledGamesFor(catalog)
+        let newFeatures = enabledFeaturesFor(catalog)
         let oldSignature = items.map { "\($0.id)|\($0.file)|\($0.cat ?? "")|\($0.img ?? "")" }
         let newSignature = incoming.map { "\($0.id)|\($0.file)|\($0.cat ?? "")|\($0.img ?? "")" }
-        if oldSignature != newSignature { items = incoming }
+        if oldSignature != newSignature || enabledGames != newGames || enabledFeatures != newFeatures {
+            enabledGames = newGames
+            enabledFeatures = newFeatures
+            items = incoming
+        }
+    }
+
+    private func enabledGamesFor(_ catalog: FilzaLicense.Catalog) -> Set<String> {
+        let values = Set(catalog.enabledGames.map { $0.trimmingCharacters(in: .whitespacesAndNewlines).lowercased() }.filter { !$0.isEmpty })
+        return values.isEmpty ? Set(SelectedGame.allCases.map(\.rawValue)) : values
+    }
+
+    private func enabledFeaturesFor(_ catalog: FilzaLicense.Catalog) -> Set<PatchCatalog.Category> {
+        let values = Set(catalog.enabledFeatures.compactMap { PatchCatalog.Category(remoteFeature: $0) })
+        return values.isEmpty ? Set(PatchCatalog.Category.allCases) : values
     }
 
     private func prefetchIcons(for catalogItems: [FilzaLicense.CatalogItem]) {
@@ -333,6 +357,8 @@ final class PatchCatalogStore: ObservableObject {
         for task in inFlightDownloads.values { task.cancel() }
         inFlightDownloads.removeAll()
         items.removeAll()
+        enabledGames = Set(SelectedGame.allCases.map(\.rawValue))
+        enabledFeatures = Set(PatchCatalog.Category.allCases)
         readyFilenames.removeAll()
         enabledIDs.removeAll()
         activeID = nil

@@ -66,8 +66,9 @@ def main() -> int:
             and 'readPackage(at: url)' in catalog_exists,
             "remote catalog only reports a cache ready after protected read succeeds")
     refresh = between(catalog, "    func refresh() async {", "    private func publishCatalogIfChanged(")
-    require("publishCatalogIfChanged(incoming)" in refresh
-            and refresh.index("publishCatalogIfChanged(incoming)") < refresh.index("let batchSize = 2")
+    require(("publishCatalogIfChanged(incoming)" in refresh
+             or "publishCatalogIfChanged(incoming, catalog: catalog)" in refresh)
+            and refresh.index("publishCatalogIfChanged(incoming") < refresh.index("let batchSize = 2")
             and "let batchSize = 2" in refresh,
             "catalog options appear before automatic two-at-a-time prefetch")
     require("inFlightDownloads" in catalog and "Task.detached(priority: .utility)" in catalog,
@@ -147,7 +148,7 @@ def main() -> int:
         'return "External"', 'return "Holograma"',
     ]
     require(all(category in view for category in required_categories)
-            and 'ForEach(GameTab.allCases' in view
+            and ('ForEach(GameTab.allCases' in view or 'ForEach(visibleGameTabs' in view)
             and not any(old in view for old in ('case ffNormal =', 'case ffMax =', 'case ap =', 'case textures =', 'case others =')),
             "dashboard renders only the five requested PatchHub categories")
     require('private var drawerHandle: some View' in view
@@ -155,7 +156,7 @@ def main() -> int:
             and 'Puxe para abrir as categorias' in view
             and 'DragGesture(minimumDistance: 8)' in view
             and 'width: min(280, max(220, geometry.size.width - 64))' in view
-            and 'ForEach(GameTab.allCases' in view
+            and ('ForEach(GameTab.allCases' in view or 'ForEach(visibleGameTabs' in view)
             and 'selectedGameTab = tab' in view
             and 'selectedMainPage = 1' in view
             and 'TutorialsView()' in view

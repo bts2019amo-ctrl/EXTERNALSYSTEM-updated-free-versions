@@ -1,6 +1,6 @@
 import SwiftUI
 
-enum SelectedGame: String, Codable {
+enum SelectedGame: String, Codable, CaseIterable {
     case ffNormal = "ff_normal"
     case ffMax = "ff_max"
 

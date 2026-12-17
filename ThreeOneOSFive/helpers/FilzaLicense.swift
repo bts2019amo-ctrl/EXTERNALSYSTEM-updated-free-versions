@@ -254,6 +254,27 @@ enum FilzaLicense {
 
     struct Catalog: Sendable, Codable {
         let items: [CatalogItem]
+        let enabledGames: [String]
+        let enabledFeatures: [String]
+
+        init(items: [CatalogItem], enabledGames: [String] = SelectedGame.allCases.map(\.rawValue), enabledFeatures: [String] = PatchCatalog.Category.allCases.map(\.rawValue)) {
+            self.items = items
+            self.enabledGames = enabledGames
+            self.enabledFeatures = enabledFeatures
+        }
+
+        private enum CodingKeys: String, CodingKey {
+            case items, enabledGames, enabledFeatures
+        }
+
+        init(from decoder: Decoder) throws {
+            let container = try decoder.container(keyedBy: CodingKeys.self)
+            items = try container.decode([CatalogItem].self, forKey: .items)
+            enabledGames = try container.decodeIfPresent([String].self, forKey: .enabledGames)
+                ?? SelectedGame.allCases.map(\.rawValue)
+            enabledFeatures = try container.decodeIfPresent([String].self, forKey: .enabledFeatures)
+                ?? PatchCatalog.Category.allCases.map(\.rawValue)
+        }
     }
 
     private static func patchHubResolvedURL(_ rawURL: String?, baseURL: URL) -> String? {
@@ -310,7 +331,14 @@ enum FilzaLicense {
                   let arr = obj["patches"] as? [[String: Any]] else {
                 return (nil, "O PatchHub enviou uma lista de patches inválida.")
             }
-            let activeObjects = arr.filter { ($0["maintenance"] as? Bool) != true }
+            let enabledGames = normalizedEnabledGames(obj["enabledGames"] as? [Any])
+            let enabledFeatures = normalizedEnabledFeatures(obj["enabledFeatures"] as? [Any])
+            let activeObjects = arr.filter {
+                guard ($0["maintenance"] as? Bool) != true else { return false }
+                let game = normalizedGame($0["game"] as? String ?? SelectedGame.ffNormal.rawValue)
+                let feature = PatchCatalog.Category(remoteFeature: $0["feature"] as? String)?.rawValue
+                return enabledGames.contains(game) && feature.map(enabledFeatures.contains) == true
+            }
             let items = activeObjects.compactMap { o -> CatalogItem? in
                 guard
                       let id = o["id"] as? String,
@@ -351,12 +379,28 @@ enum FilzaLicense {
             guard activeObjects.count == items.count else {
                 return (nil, "O site listou patches, mas nenhum tem categoria, URL HTTPS e nome de arquivo compatíveis com o app.")
             }
-            return (Catalog(items: items), nil)
+            return (Catalog(items: items, enabledGames: Array(enabledGames).sorted(), enabledFeatures: Array(enabledFeatures).sorted()), nil)
         } catch {
             let nsError = error as NSError
             log("catalog request failed (domain=\(nsError.domain), code=\(nsError.code))")
             return (nil, "Não foi possível conectar ao PatchHub. Verifique a conexão e tente novamente.")
         }
+    }
+
+    private static func normalizedGame(_ raw: String) -> String {
+        raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private static func normalizedEnabledGames(_ raw: [Any]?) -> Set<String> {
+        guard let raw, !raw.isEmpty else { return Set(SelectedGame.allCases.map(\.rawValue)) }
+        let values = Set(raw.compactMap { ($0 as? String).map(normalizedGame) }.filter { !$0.isEmpty })
+        return values.isEmpty ? Set(SelectedGame.allCases.map(\.rawValue)) : values
+    }
+
+    private static func normalizedEnabledFeatures(_ raw: [Any]?) -> Set<String> {
+        guard let raw, !raw.isEmpty else { return Set(PatchCatalog.Category.allCases.map(\.rawValue)) }
+        let values = Set(raw.compactMap { PatchCatalog.Category(remoteFeature: $0 as? String)?.rawValue })
+        return values.isEmpty ? Set(PatchCatalog.Category.allCases.map(\.rawValue)) : values
     }
 
     //     /// Download and validate one package from the public PatchHub feed.
