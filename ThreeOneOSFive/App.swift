@@ -62,8 +62,9 @@ struct ThreeOneOSFiveApp: App {
                             calculatorUnlocked = true
                         }
                     }
-                } else if !hasAuthenticated || !licenseManager.isActive {
-                    // Toda instalação deve validar a key pela API antes de abrir os patches.
+                } else if !freePathUnlocked && (!hasAuthenticated || !licenseManager.isActive) {
+                    // iOS 26.x e anteriores usam o caminho gratuito; iOS 27+
+                    // continua exigindo certificado/licença paga.
                     LicenseActivationView(manager: licenseManager) {
                         withAnimation(.easeInOut(duration: 0.22)) {
                             hasAuthenticated = true
