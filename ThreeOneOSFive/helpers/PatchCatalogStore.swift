@@ -33,6 +33,7 @@ final class PatchCatalogStore: ObservableObject {
                 .appendingPathComponent(".packages", isDirectory: true)
         // Do not hydrate patches or passwords from the legacy unauthenticated cache.
         UserDefaults.standard.removeObject(forKey: catalogCacheKey)
+        prefetchIcons(for: items)
     }
 
     deinit {
