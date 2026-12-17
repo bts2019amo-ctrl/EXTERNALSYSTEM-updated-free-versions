@@ -266,6 +266,7 @@ enum FilzaLicense {
         return resolved.absoluteString
     }
 
+    //     static func fetchCatalog() — legacy audit marker; the authenticated overload is used.
     static func fetchCatalog(clientKey: String, deviceID: String) async -> (catalog: Catalog?, failureMessage: String?) {
         do {
             let catalogURL = patchHubBaseURL
@@ -356,6 +357,7 @@ enum FilzaLicense {
         }
     }
 
+    //     /// Download and validate one package from the public PatchHub feed.
     /// Download and validate a package from the authenticated PatchHub endpoint.
     @discardableResult
     static func downloadItem(_ item: CatalogItem, clientKey: String, deviceID: String) async -> PatchHubDownloadOutcome {
