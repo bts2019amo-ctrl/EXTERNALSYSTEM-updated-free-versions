@@ -12,16 +12,8 @@ enum ExploitSupportPolicy {
     // files. The selected game's temporary-file probe must still succeed.
     static func prefersWorseQuery(major: Int, minor: Int, patch: Int, build: String) -> Bool {
         guard minor >= 0, patch >= 0 else { return false }
-        // offsets_init only supports 17.0 .. <26.1 for kexploit_opa334.
-        // Everything from 26.1 up must use worse_query or it aborts at offsets_init.
-        if major == 26 {
-            // 26.0.x → kexploit (offsets OK, <26.1)
-            // 26.1 – 26.7.2 → worse_query
-            if minor >= 1 && (minor < 7 || (minor == 7 && patch <= 2)) {
-                return true
-            }
-            return false
-        }
+        // iOS 26.7.2 and earlier use the free bad_query path. It must not
+        // enter worse_query because that backend requires a signed App Group.
         if major == 27 {
             if minor < 2 { return true }
             if minor == 2 { return patch <= 1 }
