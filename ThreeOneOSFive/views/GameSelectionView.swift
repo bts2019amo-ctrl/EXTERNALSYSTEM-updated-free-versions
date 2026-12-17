@@ -15,8 +15,17 @@ enum SelectedGame: String, Codable, CaseIterable {
 struct GameSelectionView: View {
     let onSelectFreeFireNormal: () -> Void
     let onSelectFreeFireMax: () -> Void
+    @ObservedObject private var catalog = PatchCatalogStore.shared
     @State private var borderPhase: Double = 0
     @State private var borderPulse = false
+
+    private var normalEnabled: Bool {
+        catalog.enabledGames.contains(SelectedGame.ffNormal.rawValue)
+    }
+
+    private var maxEnabled: Bool {
+        catalog.enabledGames.contains(SelectedGame.ffMax.rawValue)
+    }
 
     var body: some View {
         ZStack {
@@ -39,7 +48,8 @@ struct GameSelectionView: View {
                         .foregroundStyle(.white.opacity(0.62))
                         .padding(.top, 5)
 
-                    Button(action: onSelectFreeFireNormal) {
+                    if normalEnabled {
+                        Button(action: onSelectFreeFireNormal) {
                         HStack(spacing: 16) {
                             Image("FreeFireNormal")
                                 .resizable()
@@ -98,21 +108,23 @@ struct GameSelectionView: View {
                                 )
                         }
                         .shadow(color: Color.red.opacity(0.18), radius: 18, y: 7)
-                    }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Selecionar FF NORMAL, Free Fire Normal")
-                    .padding(.top, 28)
-                    .padding(.horizontal, 18)
-                    .onAppear {
-                        withAnimation(.linear(duration: 3.6).repeatForever(autoreverses: false)) {
-                            borderPhase = 1
                         }
-                        withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
-                            borderPulse = true
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Selecionar FF NORMAL, Free Fire Normal")
+                        .padding(.top, 28)
+                        .padding(.horizontal, 18)
+                        .onAppear {
+                            withAnimation(.linear(duration: 3.6).repeatForever(autoreverses: false)) {
+                                borderPhase = 1
+                            }
+                            withAnimation(.easeInOut(duration: 1.2).repeatForever(autoreverses: true)) {
+                                borderPulse = true
+                            }
                         }
                     }
 
-                    Button(action: onSelectFreeFireMax) {
+                    if maxEnabled {
+                        Button(action: onSelectFreeFireMax) {
                         HStack(spacing: 16) {
                             Image("FreeFireNormal")
                                 .resizable()
@@ -171,13 +183,14 @@ struct GameSelectionView: View {
                                 )
                         }
                         .shadow(color: Color.red.opacity(0.18), radius: 18, y: 7)
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Selecionar FF MAX, Free Fire MAX")
+                        .padding(.top, normalEnabled ? 14 : 28)
+                        .padding(.horizontal, 18)
                     }
-                    .buttonStyle(.plain)
-                    .accessibilityLabel("Selecionar FF MAX, Free Fire MAX")
-                    .padding(.top, 14)
-                    .padding(.horizontal, 18)
 
-                    Text("Disponível: FF NORMAL e FF MAX")
+                    Text(availableGamesLabel)
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.42))
                         .multilineTextAlignment(.center)
@@ -189,6 +202,15 @@ struct GameSelectionView: View {
                 .frame(maxWidth: .infinity)
             }
         }
+    }
+
+    private var availableGamesLabel: String {
+        let names = SelectedGame.allCases
+            .filter { catalog.enabledGames.contains($0.rawValue) }
+            .map(\.displayName)
+        return names.isEmpty
+            ? "Nenhum jogo disponível no momento"
+            : "Disponível: " + names.joined(separator: " e ")
     }
 }
 

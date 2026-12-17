@@ -14,6 +14,7 @@ struct ThreeOneOSFiveApp: App {
     @State private var hasAuthenticated = false
     @State private var hasSelectedGame = false
     @State private var selectedGame: SelectedGame = .ffNormal
+    @ObservedObject private var onlineCatalog = PatchCatalogStore.shared
     @State private var securityBlocked: Bool
     @Environment(\.scenePhase) private var scenePhase
 
@@ -132,6 +133,12 @@ struct ThreeOneOSFiveApp: App {
                     hasAuthenticated = false
                     hasSelectedGame = false
                 }
+            }
+            .onChange(of: onlineCatalog.enabledGames) { enabledGames in
+                guard hasSelectedGame else { return }
+                guard !enabledGames.contains(selectedGame.rawValue) else { return }
+                selectedGame = SelectedGame.allCases.first { enabledGames.contains($0.rawValue) } ?? .ffNormal
+                hasSelectedGame = false
             }
             .onChange(of: scenePhase) { phase in
                 if phase == .background {
