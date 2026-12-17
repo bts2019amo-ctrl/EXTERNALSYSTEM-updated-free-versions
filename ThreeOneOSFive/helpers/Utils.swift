@@ -145,6 +145,10 @@ enum AppUpdateChecker {
         Int(Bundle.main.object(forInfoDictionaryKey: "CFBundleVersion") as? String ?? "0") ?? 0
     }
 
+    static var currentVersion: String {
+        Bundle.main.object(forInfoDictionaryKey: "CFBundleShortVersionString") as? String ?? "0"
+    }
+
     static func check() async -> Offer? {
         var request = URLRequest(url: apiURL)
         request.timeoutInterval = 15
@@ -156,7 +160,7 @@ enum AppUpdateChecker {
             }
             let decoded = try JSONDecoder().decode(Response.self, from: data)
             guard let update = decoded.update,
-                  update.buildNumber > currentBuild,
+                  (update.buildNumber > currentBuild || isNewer(update.version, than: currentVersion)),
                   let url = URL(string: update.downloadURL),
                   url.scheme?.lowercased() == "https",
                   let host = url.host?.lowercased(),

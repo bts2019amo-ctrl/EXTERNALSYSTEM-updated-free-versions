@@ -150,7 +150,25 @@ struct GameSelectionView: View {
                         )
                         .overlay {
                             RoundedRectangle(cornerRadius: 21, style: .continuous)
-                                .stroke(AppTheme.signalEdge, lineWidth: 1.35)
+                                .stroke(
+                                    AngularGradient(
+                                        gradient: Gradient(colors: [
+                                            Color(red: 0.24, green: 0.006, blue: 0.028),
+                                            Color(red: 1.0, green: 0.10, blue: 0.18),
+                                            Color(red: 0.42, green: 0.008, blue: 0.045),
+                                            Color(red: 1.0, green: 0.20, blue: 0.27),
+                                            Color(red: 0.24, green: 0.006, blue: 0.028)
+                                        ]),
+                                        center: .center,
+                                        startAngle: .degrees(-90 + borderPhase * 360),
+                                        endAngle: .degrees(270 + borderPhase * 360)
+                                    ),
+                                    lineWidth: borderPulse ? 1.9 : 1.35
+                                )
+                                .shadow(
+                                    color: Color.red.opacity(borderPulse ? 0.48 : 0.20),
+                                    radius: borderPulse ? 10 : 4
+                                )
                         }
                         .shadow(color: Color.red.opacity(0.18), radius: 18, y: 7)
                     }
