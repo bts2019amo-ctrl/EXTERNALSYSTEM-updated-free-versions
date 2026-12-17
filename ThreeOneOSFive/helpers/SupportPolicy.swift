@@ -132,8 +132,13 @@ enum ExploitSupportPolicy {
         !isSupported(major: major, minor: minor, patch: patch, build: build)
     }
 
-    /// Free path: kernel-native versions do not require paid license.
+    /// Free path: only iOS 26.7.2 and earlier use the free certificate path.
+    /// iOS 27+ remains supported, but requires the paid/licensed path.
     static func allowsFreeAccess(major: Int, minor: Int, patch: Int, build: String) -> Bool {
+        guard major < 27 else { return false }
+        if major == 26 && (minor > 7 || (minor == 7 && patch > 2)) {
+            return false
+        }
         return isSupported(major: major, minor: minor, patch: patch, build: build)
     }
 }
