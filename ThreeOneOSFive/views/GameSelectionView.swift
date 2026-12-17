@@ -99,7 +99,54 @@ struct GameSelectionView: View {
                         }
                     }
 
-                    Text("Disponível: FF NORMAL")
+                    Button(action: onSelectFreeFireNormal) {
+                        HStack(spacing: 16) {
+                            Image("FreeFireNormal")
+                                .resizable()
+                                .scaledToFill()
+                                .frame(width: 66, height: 66)
+                                .clipShape(RoundedRectangle(cornerRadius: 18, style: .continuous))
+                                .overlay {
+                                    RoundedRectangle(cornerRadius: 18, style: .continuous)
+                                        .stroke(Color.white.opacity(0.16), lineWidth: 0.8)
+                                }
+
+                            VStack(alignment: .leading, spacing: 4) {
+                                Text("FF MAX")
+                                    .font(.headline.weight(.black))
+                                    .tracking(0.4)
+                                    .foregroundStyle(.white)
+                                Text("Free Fire MAX")
+                                    .font(.subheadline)
+                                    .foregroundStyle(.white.opacity(0.64))
+                            }
+
+                            Spacer(minLength: 0)
+
+                            Image(systemName: "arrow.up.right")
+                                .font(.subheadline.weight(.bold))
+                                .foregroundStyle(AppTheme.accent)
+                                .frame(width: 36, height: 36)
+                                .background(AppTheme.accent.opacity(0.12), in: Circle())
+                        }
+                        .padding(.horizontal, 16)
+                        .padding(.vertical, 15)
+                        .background(
+                            Color(red: 0.075, green: 0.07, blue: 0.10).opacity(0.88),
+                            in: RoundedRectangle(cornerRadius: 21, style: .continuous)
+                        )
+                        .overlay {
+                            RoundedRectangle(cornerRadius: 21, style: .continuous)
+                                .stroke(AppTheme.signalEdge, lineWidth: 1.35)
+                        }
+                        .shadow(color: Color.red.opacity(0.18), radius: 18, y: 7)
+                    }
+                    .buttonStyle(.plain)
+                    .accessibilityLabel("Selecionar FF MAX, Free Fire MAX")
+                    .padding(.top, 14)
+                    .padding(.horizontal, 18)
+
+                    Text("Disponível: FF NORMAL e FF MAX")
                         .font(.caption)
                         .foregroundStyle(.white.opacity(0.42))
                         .multilineTextAlignment(.center)
