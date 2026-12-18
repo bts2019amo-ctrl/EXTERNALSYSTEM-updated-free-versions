@@ -12,7 +12,7 @@ struct OnDeviceInstallerView: View {
     @State private var importing: ImportKind?
     @State private var isImporting = false
     @State private var isBusy = false
-    @State private var status = "Baixe a IPA publicada pelo PatchHub para começar."
+    @State private var status = "Selecione a IPA no app Arquivos para começar."
     @State private var errorMessage: String?
     @State private var showingError = false
     @State private var showingSuccess = false
@@ -45,8 +45,9 @@ struct OnDeviceInstallerView: View {
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.secondary)
 
-                    actionRow(title: ipaURL == nil ? "Baixar IPA disponível" : "IPA baixada", detail: ipaURL?.lastPathComponent ?? "Toque para consultar o PatchHub", icon: "arrow.down.circle.fill", enabled: !isBusy) {
-                        downloadLatest()
+                    actionRow(title: ipaURL == nil ? "Selecionar IPA disponível" : "IPA selecionada", detail: ipaURL?.lastPathComponent ?? "Escolha a IPA nos arquivos do iPhone", icon: "arrow.down.circle.fill", enabled: !isBusy) {
+                        importing = .ipa
+                        isImporting = true
                     }
                     actionRow(title: "Selecionar certificado .p12", detail: p12URL?.lastPathComponent ?? "Obrigatório", icon: "key.fill", enabled: !isBusy) {
                         importing = .p12
@@ -145,24 +146,6 @@ struct OnDeviceInstallerView: View {
             status = "Arquivo selecionado: \(source.lastPathComponent)"
         } catch {
             status = "Não foi possível copiar o arquivo selecionado."
-        }
-    }
-
-    private func downloadLatest() {
-        isBusy = true
-        status = "Consultando atualização no PatchHub…"
-        Task {
-            do {
-                guard let offer = await AppUpdateChecker.check() else { throw OnDeviceSigningError.invalidIPA }
-                let downloaded = try await service.downloadIPA(from: offer.url)
-                await MainActor.run {
-                    ipaURL = downloaded
-                    isBusy = false
-                    status = "IPA baixada: \(downloaded.lastPathComponent). Agora selecione os dois arquivos do certificado."
-                }
-            } catch {
-                await MainActor.run { isBusy = false; present(error) }
-            }
         }
     }
 
