@@ -64,28 +64,6 @@ struct SettingsView: View {
                             .accessibilityLabel("Tema do aplicativo")
                         }
 
-                        settingsCard("INSTALAÇÃO OTA", subtitle: "Assine uma IPA com seu certificado", icon: "arrow.down.app.fill") {
-                            NavigationLink {
-                                OnDeviceInstallerView()
-                            } label: {
-                                HStack(spacing: 10) {
-                                    Image(systemName: "signature")
-                                        .foregroundStyle(AppTheme.secondaryAccent)
-                                    VStack(alignment: .leading, spacing: 3) {
-                                        Text("Baixar e assinar IPA")
-                                            .font(.system(size: 13, weight: .bold))
-                                        Text("P12 + mobileprovision + senha, com link temporário")
-                                            .font(.system(size: 10, weight: .medium))
-                                            .foregroundStyle(.secondary)
-                                    }
-                                    Spacer()
-                                    Image(systemName: "chevron.right")
-                                        .foregroundStyle(.secondary)
-                                }
-                            }
-                            .buttonStyle(.plain)
-                        }
-
                         settingsCard("SEGURANÇA E INTEGRIDADE", subtitle: "Verificação dos recursos essenciais", icon: "checkmark.shield.fill") {
                             HStack(spacing: 10) {
                                 Image(systemName: integrityVerified ? "checkmark.seal.fill" : "exclamationmark.triangle.fill")
