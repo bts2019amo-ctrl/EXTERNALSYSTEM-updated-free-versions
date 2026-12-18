@@ -11,7 +11,7 @@ struct OnDeviceInstallerView: View {
     @State private var provisionURL: URL?
     @State private var password = ""
     @State private var importing: ImportKind?
-    @State private var isImporting = false
+    @State private var showingDocumentPicker = false
     @State private var isBusy = false
     @State private var status = "Selecione a IPA no app Arquivos para começar."
     @State private var errorMessage: String?
@@ -53,15 +53,15 @@ struct OnDeviceInstallerView: View {
 
                     actionRow(title: ipaURL == nil ? "Selecionar IPA disponível" : "IPA selecionada", detail: ipaURL?.lastPathComponent ?? "Escolha a IPA nos arquivos do iPhone", icon: "arrow.down.circle.fill", enabled: !isBusy) {
                         importing = .ipa
-                        isImporting = true
+                        showingDocumentPicker = true
                     }
                     actionRow(title: "Selecionar certificado .p12", detail: p12URL?.lastPathComponent ?? "Obrigatório", icon: "key.fill", enabled: !isBusy) {
                         importing = .p12
-                        isImporting = true
+                        showingDocumentPicker = true
                     }
                     actionRow(title: "Selecionar .mobileprovision", detail: provisionURL?.lastPathComponent ?? "Obrigatório", icon: "doc.badge.gearshape.fill", enabled: !isBusy) {
                         importing = .provision
-                        isImporting = true
+                        showingDocumentPicker = true
                     }
 
                     SecureField("Senha do certificado (se houver)", text: $password)
@@ -98,15 +98,15 @@ struct OnDeviceInstallerView: View {
         .navigationTitle("Instalação OTA")
         .navigationBarTitleDisplayMode(.inline)
         .task { restoreSavedCredentials() }
-        .fileImporter(isPresented: $isImporting, allowedContentTypes: importing?.contentTypes ?? [.data], allowsMultipleSelection: false) { result in
-            switch result {
-            case .success(let urls):
-                guard let source = urls.first else { return }
-                importFile(source, kind: importing ?? .ipa)
-            case .failure(let error):
-                status = "Seleção cancelada: \(error.localizedDescription)"
+        .sheet(isPresented: $showingDocumentPicker) {
+            DocumentPicker { result in
+                showingDocumentPicker = false
+                defer { importing = nil }
+                switch result {
+                case .success(let source): importFile(source, kind: importing ?? .ipa)
+                case .failure(let error): status = "Seleção cancelada: \(error.localizedDescription)"
+                }
             }
-            importing = nil
         }
         .alert("Não foi possível concluir", isPresented: $showingError) {
             Button("OK", role: .cancel) { }
@@ -261,5 +261,35 @@ struct OnDeviceInstallerView: View {
         errorMessage = error.localizedDescription
         status = errorMessage ?? "Falha"
         showingError = true
+    }
+}
+
+private struct DocumentPicker: UIViewControllerRepresentable {
+    let completion: (Result<URL, Error>) -> Void
+
+    func makeCoordinator() -> Coordinator { Coordinator(completion: completion) }
+
+    func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
+        picker.delegate = context.coordinator
+        picker.allowsMultipleSelection = false
+        return picker
+    }
+
+    func updateUIViewController(_ uiViewController: UIDocumentPickerViewController, context: Context) {}
+
+    final class Coordinator: NSObject, UIDocumentPickerDelegate {
+        let completion: (Result<URL, Error>) -> Void
+
+        init(completion: @escaping (Result<URL, Error>) -> Void) { self.completion = completion }
+
+        func documentPicker(_ controller: UIDocumentPickerViewController, didPickDocumentsAt urls: [URL]) {
+            guard let url = urls.first else { return }
+            completion(.success(url))
+        }
+
+        func documentPickerWasCancelled(_ controller: UIDocumentPickerViewController) {
+            completion(.failure(CocoaError(.userCancelled)))
+        }
     }
 }
