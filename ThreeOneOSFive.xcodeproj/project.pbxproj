@@ -120,6 +120,9 @@
 		F12200000000000000000113 /* WorseQueryAccess.swift in Sources */ = {isa = PBXBuildFile; fileRef = F12200000000000000000103; };
 		615ED4262E904F1A87F09FD3 /* CalculadoraIPhoneView.swift in Sources */ = {isa = PBXBuildFile; fileRef = A1F77311F8634E318B83686D; };
 		C0D7B62723894D9C8547A60F /* GameSelectionView.swift in Sources */ = {isa = PBXBuildFile; fileRef = D8F418C89FE544819CD1A07B; };
+		OTABUILD_SERVICE /* OnDeviceSigningService.swift in Sources */ = {isa = PBXBuildFile; fileRef = OTAREF_SERVICE; };
+		OTABUILD_VIEW /* OnDeviceInstallerView.swift in Sources */ = {isa = PBXBuildFile; fileRef = OTAREF_VIEW; };
+		OTABUILD_ZSIGN /* ZsignSwift in Frameworks */ = {isa = PBXBuildFile; productRef = OTAPROD_ZSIGN; };
 /* End PBXBuildFile section */
 
 /* Begin PBXFileReference section */
@@ -260,6 +263,8 @@
 		F12200000000000000000103 /* WorseQueryAccess.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = WorseQueryAccess.swift; sourceTree = "<group>"; };
 		A1F77311F8634E318B83686D /* CalculadoraIPhoneView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = CalculadoraIPhoneView.swift; sourceTree = "<group>"; };
 		D8F418C89FE544819CD1A07B /* GameSelectionView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = GameSelectionView.swift; sourceTree = "<group>"; };
+		OTAREF_SERVICE /* OnDeviceSigningService.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceSigningService.swift; sourceTree = "<group>"; };
+		OTAREF_VIEW /* OnDeviceInstallerView.swift */ = {isa = PBXFileReference; lastKnownFileType = sourcecode.swift; path = OnDeviceInstallerView.swift; sourceTree = "<group>"; };
 /* End PBXFileReference section */
 
 	/* Begin PBXFrameworksBuildPhase section */
@@ -267,6 +272,7 @@
 				isa = PBXFrameworksBuildPhase;
 					buildActionMask = 2147483647;
 					files = (
+						OTABUILD_ZSIGN /* ZsignSwift in Frameworks */,
 						857479C17A344E1087F10A9B /* AirliftFFI.xcframework in Frameworks */,
 			);
 			runOnlyForDeploymentPostprocessing = 0;
@@ -338,6 +344,7 @@
 					3105A098 /* DesignSystem.swift */,
 					A1F77311F8634E318B83686D /* CalculadoraIPhoneView.swift */,
 					D8F418C89FE544819CD1A07B /* GameSelectionView.swift */,
+					OTAREF_VIEW /* OnDeviceInstallerView.swift */,
 					3105A023 /* SettingsView.swift */,
 				3105A024 /* LogView.swift */,
 				3105A105 /* AppDataBrowserView.swift */,
@@ -417,6 +424,7 @@
 		3105A406 /* kexploit */ = {
 			isa = PBXGroup;
 			children = (
+				OTAREF_SERVICE /* OnDeviceSigningService.swift */,
 				3105A080 /* kexploit_opa334.m */,
 				3105A090 /* kexploit_opa334.h */,
 				3105A081 /* offsets.m */,
@@ -450,6 +458,9 @@
 			);
 			dependencies = (
 			);
+			packageProductDependencies = (
+				OTAPROD_ZSIGN /* ZsignSwift */,
+			);
 			name = "Filza Bypass External";
 			productName = "Filza Bypass External";
 			productReference = 3105A010;
@@ -479,6 +490,9 @@
 			productRefGroup = 3105A402;
 			projectDirPath = "";
 			projectRoot = "";
+			packageReferences = (
+				OTAPKG_ZSIGN /* XCRemoteSwiftPackageReference "Zsign-Package" */,
+			);
 			targets = (
 				3105A500,
 			);
@@ -690,6 +704,8 @@
 				9CBEEC1D4E7B4151A86A00F4 /* TutorialsView.swift in Sources */,
 				F1B3000000000000000000101 /* AirLiftConnectionCheckGate.swift in Sources */,
 				F1B3000000000000000000102 /* BackgroundKeepAliveManager.swift in Sources */,
+				OTABUILD_SERVICE,
+				OTABUILD_VIEW,
 );
 			runOnlyForDeploymentPostprocessing = 0;
 		};
@@ -708,6 +724,25 @@
 			sourceTree = "<group>";
 		};
 /* End PBXVariantGroup section */
+
+/* Begin XCRemoteSwiftPackageReference section */
+		OTAPKG_ZSIGN /* XCRemoteSwiftPackageReference "Zsign-Package" */ = {
+			isa = XCRemoteSwiftPackageReference;
+			repositoryURL = "https://github.com/khcrysalis/Zsign-Package";
+			requirement = {
+				kind = revision;
+				revision = 6ffe703df73ef9069adacdbb19d571f11a69a801;
+			};
+		};
+/* End XCRemoteSwiftPackageReference section */
+
+/* Begin XCSwiftPackageProductDependency section */
+		OTAPROD_ZSIGN /* ZsignSwift */ = {
+			isa = XCSwiftPackageProductDependency;
+			package = OTAPKG_ZSIGN /* XCRemoteSwiftPackageReference "Zsign-Package" */;
+			productName = ZsignSwift;
+		};
+/* End XCSwiftPackageProductDependency section */
 
 /* Begin XCBuildConfiguration section */
 		3105A601 /* Debug */ = {
