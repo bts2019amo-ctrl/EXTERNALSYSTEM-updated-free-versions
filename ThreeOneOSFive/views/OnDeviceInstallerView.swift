@@ -25,11 +25,9 @@ struct OnDeviceInstallerView: View {
         case ipa, p12, provision
         var id: Self { self }
         var contentTypes: [UTType] {
-            switch self {
-            case .ipa: return [UTType(filenameExtension: "ipa") ?? .data]
-            case .p12: return [UTType(filenameExtension: "p12") ?? .data]
-            case .provision: return [UTType(filenameExtension: "mobileprovision") ?? .data]
-            }
+            // O app Arquivos pode marcar extensões customizadas como não selecionáveis.
+            // Aceitamos dados e validamos a extensão em importFile(_:kind:).
+            return [.data, .item]
         }
     }
 
@@ -139,6 +137,16 @@ struct OnDeviceInstallerView: View {
     }
 
     private func importFile(_ source: URL, kind: ImportKind) {
+        let expectedExtension: String
+        switch kind {
+        case .ipa: expectedExtension = "ipa"
+        case .p12: expectedExtension = "p12"
+        case .provision: expectedExtension = "mobileprovision"
+        }
+        guard source.pathExtension.lowercased() == expectedExtension else {
+            status = "Selecione um arquivo .\(expectedExtension)."
+            return
+        }
         let root = FileManager.default.temporaryDirectory.appendingPathComponent("patchhub-selected", isDirectory: true)
         try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
         let destination = root.appendingPathComponent("\(UUID().uuidString)-\(source.lastPathComponent)")
