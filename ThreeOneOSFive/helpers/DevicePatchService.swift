@@ -42,10 +42,10 @@ enum DevicePatchService {
                     let transient = transientMarkers.contains { text.contains($0) }
                     guard attempt == 1, transient else { throw error }
                     log("patch activation: sessão transitória perdida; reconstruindo o túnel e tentando novamente")
-                    // Não reutilize handles RSD/AFC potencialmente inválidos.
-                    // O pairing salvo permanece no Keychain e não é apagado.
-                    AirLiftTransport.shared.disconnect()
-                    guard AirLiftTransport.shared.ensureConnectionForOperation(attempts: 5) else { throw error }
+                    // connectWithRecovery recria os handles RSD/AFC quando a
+                    // sessão está stale; o pairing salvo permanece intacto.
+                    guard AirLiftTransport.shared.connectWithRecovery(pin: nil, attempts: 5),
+                          AirLiftTransport.shared.ensureConnectionForOperation(attempts: 5) else { throw error }
                     Thread.sleep(forTimeInterval: 0.7)
                 }
             }
