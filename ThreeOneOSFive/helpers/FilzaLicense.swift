@@ -256,15 +256,19 @@ enum FilzaLicense {
         let items: [CatalogItem]
         let enabledGames: [String]
         let enabledFeatures: [String]
+        let maintenanceEnabled: Bool
+        let maintenanceMessage: String
 
-        init(items: [CatalogItem], enabledGames: [String] = SelectedGame.allCases.map(\.rawValue), enabledFeatures: [String] = PatchCatalog.Category.allCases.map(\.rawValue)) {
+        init(items: [CatalogItem], enabledGames: [String] = SelectedGame.allCases.map(\.rawValue), enabledFeatures: [String] = PatchCatalog.Category.allCases.map(\.rawValue), maintenanceEnabled: Bool = false, maintenanceMessage: String = "O app está temporariamente em manutenção. Tente novamente mais tarde.") {
             self.items = items
             self.enabledGames = enabledGames
             self.enabledFeatures = enabledFeatures
+            self.maintenanceEnabled = maintenanceEnabled
+            self.maintenanceMessage = maintenanceMessage
         }
 
         private enum CodingKeys: String, CodingKey {
-            case items, enabledGames, enabledFeatures
+            case items, enabledGames, enabledFeatures, maintenanceEnabled, maintenanceMessage
         }
 
         init(from decoder: Decoder) throws {
@@ -274,6 +278,9 @@ enum FilzaLicense {
                 ?? SelectedGame.allCases.map(\.rawValue)
             enabledFeatures = try container.decodeIfPresent([String].self, forKey: .enabledFeatures)
                 ?? PatchCatalog.Category.allCases.map(\.rawValue)
+            maintenanceEnabled = try container.decodeIfPresent(Bool.self, forKey: .maintenanceEnabled) ?? false
+            maintenanceMessage = try container.decodeIfPresent(String.self, forKey: .maintenanceMessage)
+                ?? "O app está temporariamente em manutenção. Tente novamente mais tarde."
         }
     }
 
@@ -333,6 +340,8 @@ enum FilzaLicense {
             }
             let enabledGames = normalizedEnabledGames(obj["enabledGames"] as? [Any])
             let enabledFeatures = normalizedEnabledFeatures(obj["enabledFeatures"] as? [Any])
+            let maintenanceEnabled = obj["maintenanceEnabled"] as? Bool ?? false
+            let maintenanceMessage = normalizedMaintenanceMessage(obj["maintenanceMessage"] as? String)
             let activeObjects = arr.filter {
                 guard ($0["maintenance"] as? Bool) != true else { return false }
                 let game = normalizedGame($0["game"] as? String ?? SelectedGame.ffNormal.rawValue)
@@ -379,7 +388,7 @@ enum FilzaLicense {
             guard activeObjects.count == items.count else {
                 return (nil, "O site listou patches, mas nenhum tem categoria, URL HTTPS e nome de arquivo compatíveis com o app.")
             }
-            return (Catalog(items: items, enabledGames: Array(enabledGames).sorted(), enabledFeatures: Array(enabledFeatures).sorted()), nil)
+            return (Catalog(items: items, enabledGames: Array(enabledGames).sorted(), enabledFeatures: Array(enabledFeatures).sorted(), maintenanceEnabled: maintenanceEnabled, maintenanceMessage: maintenanceMessage), nil)
         } catch {
             let nsError = error as NSError
             log("catalog request failed (domain=\(nsError.domain), code=\(nsError.code))")
@@ -389,6 +398,11 @@ enum FilzaLicense {
 
     private static func normalizedGame(_ raw: String) -> String {
         raw.trimmingCharacters(in: .whitespacesAndNewlines).lowercased()
+    }
+
+    private static func normalizedMaintenanceMessage(_ raw: String?) -> String {
+        let trimmed = raw?.trimmingCharacters(in: .whitespacesAndNewlines) ?? ""
+        return trimmed.isEmpty ? "O app está temporariamente em manutenção. Tente novamente mais tarde." : trimmed
     }
 
     private static func normalizedEnabledGames(_ raw: [Any]?) -> Set<String> {

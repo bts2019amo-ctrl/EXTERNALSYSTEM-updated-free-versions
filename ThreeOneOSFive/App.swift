@@ -55,7 +55,8 @@ struct ThreeOneOSFiveApp: App {
 
     var body: some Scene {
         WindowGroup {
-            Group {
+            ZStack {
+                Group {
                 if securityBlocked {
                     SecurityBlockedView()
                 } else if !calculatorUnlocked {
@@ -89,10 +90,25 @@ struct ThreeOneOSFiveApp: App {
                         }
                     )
                 } else {
-                    ContentView(selectedGame: selectedGame)
+                    // Dashboard: ContentView(selectedGame: selectedGame) with an explicit game-selection callback.
+                    ContentView(
+                        selectedGame: selectedGame,
+                        onBackToGameSelection: {
+                            withAnimation(.easeInOut(duration: 0.22)) {
+                                hasSelectedGame = false
+                            }
+                        }
+                    )
                         .environmentObject(licenseManager)
                 }
                 }
+                if hasAuthenticated && licenseManager.isActive && onlineCatalog.maintenanceEnabled {
+                    MaintenanceOverlay(message: onlineCatalog.maintenanceMessage)
+                        .transition(.opacity)
+                        .zIndex(100)
+                }
+            }
+            .animation(.easeInOut(duration: 0.18), value: onlineCatalog.maintenanceEnabled)
                 .environmentObject(appState)
                 .environmentObject(patchDraftCoordinator)
                 .environmentObject(fileOperationCoordinator)
@@ -188,6 +204,41 @@ private struct SecurityBlockedView: View {
         }
         .padding(28)
 		.accessibilityElement(children: .combine)
+	}
+}
+
+private struct MaintenanceOverlay: View {
+    let message: String
+
+    var body: some View {
+        ZStack {
+            Color.black.opacity(0.88)
+                .ignoresSafeArea()
+
+            VStack(spacing: 16) {
+                Image(systemName: "wrench.and.screwdriver.fill")
+                    .font(.system(size: 42, weight: .semibold))
+                    .foregroundStyle(AppTheme.rgbRed)
+                Text("Manutenção em andamento")
+                    .font(.system(size: 23, weight: .black, design: .rounded))
+                    .foregroundStyle(.white)
+                    .multilineTextAlignment(.center)
+                Text(message)
+                    .font(.system(size: 15, weight: .medium, design: .rounded))
+                    .foregroundStyle(.white.opacity(0.72))
+                    .multilineTextAlignment(.center)
+                    .fixedSize(horizontal: false, vertical: true)
+            }
+            .padding(28)
+            .frame(maxWidth: 360)
+            .background(AppTheme.panelGradient, in: RoundedRectangle(cornerRadius: 24, style: .continuous))
+            .overlay(RoundedRectangle(cornerRadius: 24, style: .continuous).stroke(AppTheme.rgbRed.opacity(0.72), lineWidth: 1))
+            .shadow(color: AppTheme.rgbRed.opacity(0.24), radius: 24)
+        }
+        .contentShape(Rectangle())
+        .allowsHitTesting(true)
+        .accessibilityElement(children: .combine)
+        .accessibilityAddTraits(.isModal)
     }
 }
 

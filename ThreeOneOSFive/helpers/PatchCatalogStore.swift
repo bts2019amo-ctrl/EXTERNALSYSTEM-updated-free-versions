@@ -16,6 +16,8 @@ final class PatchCatalogStore: ObservableObject {
     @Published private(set) var isRefreshing = false
     @Published private(set) var enabledGames: Set<String> = Set(SelectedGame.allCases.map(\.rawValue))
     @Published private(set) var enabledFeatures: Set<PatchCatalog.Category> = Set(PatchCatalog.Category.allCases)
+    @Published private(set) var maintenanceEnabled = false
+    @Published private(set) var maintenanceMessage = "O app está temporariamente em manutenção. Tente novamente mais tarde."
     private var enabledIDs: Set<String> = []
 
     private let cacheDir: URL
@@ -65,6 +67,8 @@ final class PatchCatalogStore: ObservableObject {
         items.removeAll()
         enabledGames = Set(SelectedGame.allCases.map(\.rawValue))
         enabledFeatures = Set(PatchCatalog.Category.allCases)
+        maintenanceEnabled = false
+        maintenanceMessage = Self.defaultMaintenanceMessage
         UserDefaults.standard.removeObject(forKey: catalogCacheKey)
     }
 
@@ -204,13 +208,23 @@ final class PatchCatalogStore: ObservableObject {
     private func publishCatalogIfChanged(_ incoming: [FilzaLicense.CatalogItem], catalog: FilzaLicense.Catalog) {
         let newGames = enabledGamesFor(catalog)
         let newFeatures = enabledFeaturesFor(catalog)
+        let newMaintenanceMessage = Self.normalizedMaintenanceMessage(catalog.maintenanceMessage)
         let oldSignature = items.map { "\($0.id)|\($0.file)|\($0.cat ?? "")|\($0.img ?? "")" }
         let newSignature = incoming.map { "\($0.id)|\($0.file)|\($0.cat ?? "")|\($0.img ?? "")" }
-        if oldSignature != newSignature || enabledGames != newGames || enabledFeatures != newFeatures {
+        if oldSignature != newSignature || enabledGames != newGames || enabledFeatures != newFeatures || maintenanceEnabled != catalog.maintenanceEnabled || maintenanceMessage != newMaintenanceMessage {
             enabledGames = newGames
             enabledFeatures = newFeatures
             items = incoming
+            maintenanceEnabled = catalog.maintenanceEnabled
+            maintenanceMessage = newMaintenanceMessage
         }
+    }
+
+    static let defaultMaintenanceMessage = "O app está temporariamente em manutenção. Tente novamente mais tarde."
+
+    private static func normalizedMaintenanceMessage(_ raw: String) -> String {
+        let trimmed = raw.trimmingCharacters(in: .whitespacesAndNewlines)
+        return trimmed.isEmpty ? defaultMaintenanceMessage : trimmed
     }
 
     private func enabledGamesFor(_ catalog: FilzaLicense.Catalog) -> Set<String> {
@@ -359,6 +373,8 @@ final class PatchCatalogStore: ObservableObject {
         items.removeAll()
         enabledGames = Set(SelectedGame.allCases.map(\.rawValue))
         enabledFeatures = Set(PatchCatalog.Category.allCases)
+        maintenanceEnabled = false
+        maintenanceMessage = Self.defaultMaintenanceMessage
         readyFilenames.removeAll()
         enabledIDs.removeAll()
         activeID = nil

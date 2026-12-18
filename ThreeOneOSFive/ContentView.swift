@@ -5,6 +5,7 @@ import AVFoundation
 
 struct ContentView: View {
     let selectedGame: SelectedGame
+    let onBackToGameSelection: () -> Void
     @Environment(\.scenePhase) private var scenePhase
     @EnvironmentObject private var appState: AppState
     @State private var showSettings = false
@@ -151,6 +152,28 @@ struct ContentView: View {
         ScrollViewReader { proxy in
             ScrollView(showsIndicators: false) {
                 VStack(alignment: .leading, spacing: 14) {
+                    HStack(spacing: 10) {
+                        VStack(alignment: .leading, spacing: 3) {
+                            Text(selectedGame.displayName)
+                                .font(.system(size: 19, weight: .black, design: .rounded))
+                                .foregroundStyle(.white)
+                            Text("Jogo selecionado")
+                                .font(.system(size: 10, weight: .medium, design: .rounded))
+                                .foregroundStyle(.white.opacity(0.52))
+                        }
+                        Spacer(minLength: 8)
+                        Button(action: onBackToGameSelection) {
+                            Label("Trocar jogo", systemImage: "arrow.left.circle.fill")
+                                .font(.system(size: 12, weight: .bold, design: .rounded))
+                                .foregroundStyle(.white)
+                                .padding(.horizontal, 12)
+                                .frame(minHeight: 40)
+                                .background(AppTheme.rgbRed.opacity(0.22), in: Capsule())
+                                .overlay(Capsule().stroke(AppTheme.rgbRed.opacity(0.76), lineWidth: 0.9))
+                        }
+                        .buttonStyle(.plain)
+                        .accessibilityLabel("Voltar à seleção de jogo")
+                    }
                     if shouldShowPairingRecovery {
                         pairingRecoveryPanel
                     }
