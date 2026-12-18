@@ -103,7 +103,9 @@ struct OnDeviceInstallerView: View {
                 showingDocumentPicker = false
                 defer { importing = nil }
                 switch result {
-                case .success(let source): importFile(source, kind: importing ?? .ipa)
+                case .success(let source):
+                    status = "Arquivo recebido: \(source.lastPathComponent)"
+                    importFile(source, kind: importing ?? .ipa)
                 case .failure(let error): status = "Seleção cancelada: \(error.localizedDescription)"
                 }
             }
@@ -270,7 +272,7 @@ private struct DocumentPicker: UIViewControllerRepresentable {
     func makeCoordinator() -> Coordinator { Coordinator(completion: completion) }
 
     func makeUIViewController(context: Context) -> UIDocumentPickerViewController {
-        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.item], asCopy: false)
+        let picker = UIDocumentPickerViewController(forOpeningContentTypes: [.data], asCopy: true)
         picker.delegate = context.coordinator
         picker.allowsMultipleSelection = false
         return picker
