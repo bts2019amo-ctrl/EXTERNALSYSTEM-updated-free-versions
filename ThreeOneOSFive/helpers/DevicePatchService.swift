@@ -31,9 +31,20 @@ enum DevicePatchService {
                 } catch {
                     lastError = error
                     let text = error.localizedDescription.lowercased()
-                    let transient = ["socket", "not connected", "connection", "timed out", "rsd", "afc", "tunnel"].contains { text.contains($0) }
+                    // O túnel pode cair depois da sondagem inicial. A mensagem
+                    // pública também é localizada, então procurar somente por
+                    // "tunnel" deixava "Conecte o túnel..." sem recuperação.
+                    let transientMarkers = [
+                        "socket", "not connected", "connection", "timed out",
+                        "rsd", "afc", "tunnel", "túnel", "emparelhamento",
+                        "house arrest", "conexão recusada", "conexão resetada"
+                    ]
+                    let transient = transientMarkers.contains { text.contains($0) }
                     guard attempt == 1, transient else { throw error }
-                    log("patch activation: falha transitória; aquecendo a sessão e tentando novamente")
+                    log("patch activation: sessão transitória perdida; reconstruindo o túnel e tentando novamente")
+                    // Não reutilize handles RSD/AFC potencialmente inválidos.
+                    // O pairing salvo permanece no Keychain e não é apagado.
+                    AirLiftTransport.shared.disconnect()
                     guard AirLiftTransport.shared.ensureConnectionForOperation(attempts: 5) else { throw error }
                     Thread.sleep(forTimeInterval: 0.7)
                 }
