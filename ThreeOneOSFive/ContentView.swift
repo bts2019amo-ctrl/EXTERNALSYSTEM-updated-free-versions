@@ -973,62 +973,23 @@ struct ContentView: View {
         let wasApplied = isPatchApplied(item)
         let selectedCategory = category(for: item) ?? selectedGameTab.category
 
-        if !wasApplied && !appliedPatchIDs.isEmpty {
-            patchMessage = "RESETE DO ZERO ANTES DE USAR OUTRO PATCH"
-            showManualRestorePrompt = false
-            return
-        }
-
         if !wasApplied {
-            // A troca exige o reset explícito para evitar journals antigos e
-            // garantir que o próximo patch comece em estado limpo.
-            let previousSameCategoryItems = patchStore.items.filter { candidate in
-                candidate.uniqueID != item.uniqueID &&
-                category(for: candidate) == selectedCategory &&
-                isPatchApplied(candidate)
-            }
-
             patchOperationBusy = true
             activePatchID = item.uniqueID
             patchMessage = "PROCESSANDO..."
 
             DevicePatchService.operationQueue.async {
-                var inactiveIDs = Set<UUID>()
-                var restoreFailure: String?
-                if !isPersistentCategory(selectedCategory) {
-                    let previousIDs = Set(previousSameCategoryItems.map(\.uniqueID))
-                    // Do not make an empty recovery reconnect gate the first
-                    // manual apply. Reconnect only when there is an older
-                    // patch that actually needs restoration.
-                    if !previousIDs.isEmpty {
-                        let recovery = DevicePatchService.restorePendingOriginals(
-                            reconnect: true,
-                            projectIDs: previousIDs
-                        )
-                        if recovery.failures.isEmpty {
-                            inactiveIDs.formUnion(previousIDs.subtracting(recovery.remainingIDs))
-                        } else {
-                            restoreFailure = recovery.failures.joined(separator: "\n\n")
-                        }
-                    }
-                }
-
                 var message: String
-                if let restoreFailure {
-                    message = "ERROR — " + restoreFailure
-                } else {
-                    do {
-                        var project = item.project!
-                        project.id = item.uniqueID
-                        _ = try DevicePatchService.apply(project: project)
-                        message = "ATIVO — " + item.displayName
-                    } catch {
-                        message = "ERROR — " + error.localizedDescription
-                    }
+                do {
+                    var project = item.project!
+                    project.id = item.uniqueID
+                    _ = try DevicePatchService.apply(project: project)
+                    message = "ATIVO — " + item.displayName
+                } catch {
+                    message = "ERROR — " + error.localizedDescription
                 }
 
                 DispatchQueue.main.async { [self] in
-                    appliedPatchIDs.subtract(inactiveIDs)
                     if message.hasPrefix("ATIVO") {
                         appliedPatchIDs.insert(item.uniqueID)
                         if !isPersistentCategory(selectedCategory) {
