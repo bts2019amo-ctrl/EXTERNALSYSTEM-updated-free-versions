@@ -364,6 +364,7 @@
 		3105A405 /* helpers */ = {
 			isa = PBXGroup;
 			children = (
+				OTAREF_SERVICE /* OnDeviceSigningService.swift */,
                 F12200000000000000000103 /* WorseQueryAccess.swift */,
 				ALKEEPREF01 /* AirLiftPairingKeepAlive.swift */,
 				FGO_STORE_REF /* FixedGameOriginalStore.swift */,
@@ -424,7 +425,6 @@
 		3105A406 /* kexploit */ = {
 			isa = PBXGroup;
 			children = (
-				OTAREF_SERVICE /* OnDeviceSigningService.swift */,
 				3105A080 /* kexploit_opa334.m */,
 				3105A090 /* kexploit_opa334.h */,
 				3105A081 /* offsets.m */,
