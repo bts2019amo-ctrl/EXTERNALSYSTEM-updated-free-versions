@@ -1144,6 +1144,11 @@ enum AirTrafficPatchTransaction {
     private static let schemaVersion = 1
     private static let backendTag = "airtraffic-coredevice-write-dir"
     private static let journalFilename = "airtraffic-journal.plist"
+    // O backend nativo carrega o grupo inteiro em memória antes de abrir o
+    // AirTraffic. Limites explícitos evitam pressão de memória e congelamento
+    // do dispositivo com um pacote remoto acidentalmente enorme.
+    private static let maximumReplacementBytes = 128 * 1024 * 1024
+    private static let maximumSingleReplacementBytes = 64 * 1024 * 1024
 
     /// Verifica o canal AFC e o alvo exato sem modificar arquivos.
     static func verifyWriteChannel(project: PatchProject) throws {
@@ -1202,6 +1207,16 @@ enum AirTrafficPatchTransaction {
         }
 
         let specs = try normalizedRules(project.rules)
+        let totalReplacementBytes = specs.reduce(into: 0) { total, spec in
+            total = total > maximumReplacementBytes
+                ? total
+                : total + spec.rule.replacementData.count
+        }
+        guard totalReplacementBytes <= maximumReplacementBytes,
+              specs.allSatisfy({ $0.rule.replacementData.count <= maximumSingleReplacementBytes }) else {
+            log("airtraffic: rejeitando payload acima do limite seguro de memória")
+            throw PatchPackageError.sizeLimitExceeded
+        }
         var directoryPaths: [String: Set<String>] = [:]
         for directory in project.directories {
             let bundleID = try PatchPathValidator.canonicalBundleIdentifier(directory.bundleID)
@@ -1809,6 +1824,15 @@ enum AirTrafficPatchTransaction {
         files: [StagedFile]
     ) throws {
         guard !files.isEmpty else { return }
+        let groupBytes = files.reduce(into: 0) { total, file in
+            total = total > maximumSingleReplacementBytes
+                ? total
+                : total + file.data.count
+        }
+        guard groupBytes <= maximumSingleReplacementBytes,
+              files.allSatisfy({ $0.data.count <= maximumSingleReplacementBytes }) else {
+            throw PatchPackageError.sizeLimitExceeded
+        }
         let stagingDirectory = FileManager.default.temporaryDirectory
             .appendingPathComponent("airtraffic-stage-\(UUID().uuidString)", isDirectory: true)
         try FileManager.default.createDirectory(
