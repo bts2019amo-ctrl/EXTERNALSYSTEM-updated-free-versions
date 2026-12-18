@@ -1,6 +1,7 @@
 import SwiftUI
 import UIKit
 import UniformTypeIdentifiers
+import Security
 
 struct OnDeviceInstallerView: View {
     @Environment(\.dismiss) private var dismiss
@@ -17,6 +18,7 @@ struct OnDeviceInstallerView: View {
     @State private var showingError = false
     @State private var showingSuccess = false
     @State private var resultHash = ""
+    @State private var hasSavedCredentials = false
     private let service = OnDeviceSigningService()
 
     private enum ImportKind: Identifiable {
@@ -41,9 +43,15 @@ struct OnDeviceInstallerView: View {
                         .foregroundStyle(AppTheme.accent)
                     Text("Instalar IPA dentro do app")
                         .font(.system(size: 25, weight: .black, design: .rounded))
-                    Text("A IPA e os arquivos do certificado ficam somente em uma área temporária. A senha nunca é registrada.")
+                    Text("A IPA fica temporária. O certificado e a senha são protegidos no Keychain deste aparelho.")
                         .font(.system(size: 13, weight: .medium))
                         .foregroundStyle(.secondary)
+
+                    if hasSavedCredentials {
+                        Label("Certificado salvo neste aparelho e pronto para reutilização", systemImage: "checkmark.shield.fill")
+                            .font(.system(size: 12, weight: .bold))
+                            .foregroundStyle(AppTheme.rgbGreen)
+                    }
 
                     actionRow(title: ipaURL == nil ? "Selecionar IPA disponível" : "IPA selecionada", detail: ipaURL?.lastPathComponent ?? "Escolha a IPA nos arquivos do iPhone", icon: "arrow.down.circle.fill", enabled: !isBusy) {
                         importing = .ipa
@@ -91,6 +99,7 @@ struct OnDeviceInstallerView: View {
         }
         .navigationTitle("Instalação OTA")
         .navigationBarTitleDisplayMode(.inline)
+        .task { restoreSavedCredentials() }
         .fileImporter(isPresented: $isImporting, allowedContentTypes: importing?.contentTypes ?? [.data], allowsMultipleSelection: false) { result in
             switch result {
             case .success(let urls):
@@ -140,8 +149,14 @@ struct OnDeviceInstallerView: View {
             try FileManager.default.copyItem(at: source, to: destination)
             switch kind {
             case .ipa: ipaURL = destination
-            case .p12: p12URL = destination
-            case .provision: provisionURL = destination
+            case .p12:
+                p12URL = destination
+                saveKeychainItem(try? Data(contentsOf: destination), account: KeychainAccount.p12)
+                hasSavedCredentials = provisionURL != nil
+            case .provision:
+                provisionURL = destination
+                saveKeychainItem(try? Data(contentsOf: destination), account: KeychainAccount.provision)
+                hasSavedCredentials = p12URL != nil
             }
             status = "Arquivo selecionado: \(source.lastPathComponent)"
         } catch {
@@ -151,6 +166,7 @@ struct OnDeviceInstallerView: View {
 
     private func signAndInstall() {
         guard let ipaURL, let p12URL, let provisionURL, let key = licenseManager.rememberedKey(), !key.isEmpty else { return }
+        saveKeychainItem(password.data(using: .utf8), account: KeychainAccount.password)
         isBusy = true
         status = "Extraindo, validando e assinando com Zsign…"
         Task {
@@ -172,6 +188,59 @@ struct OnDeviceInstallerView: View {
                 }
             }
         }
+    }
+
+    private enum KeychainAccount {
+        static let p12 = "certificate.p12"
+        static let provision = "profile.mobileprovision"
+        static let password = "certificate.password"
+    }
+
+    private let keychainService = "com.patchhub.external-system.signing"
+
+    private func restoreSavedCredentials() {
+        let root = FileManager.default.temporaryDirectory.appendingPathComponent("patchhub-selected", isDirectory: true)
+        try? FileManager.default.createDirectory(at: root, withIntermediateDirectories: true)
+        if let data = readKeychainItem(account: KeychainAccount.p12) {
+            let url = root.appendingPathComponent("saved-certificate.p12")
+            try? data.write(to: url, options: [.atomic])
+            p12URL = url
+        }
+        if let data = readKeychainItem(account: KeychainAccount.provision) {
+            let url = root.appendingPathComponent("saved-profile.mobileprovision")
+            try? data.write(to: url, options: [.atomic])
+            provisionURL = url
+        }
+        if let data = readKeychainItem(account: KeychainAccount.password), let saved = String(data: data, encoding: .utf8) {
+            password = saved
+        }
+        hasSavedCredentials = p12URL != nil && provisionURL != nil
+    }
+
+    private func saveKeychainItem(_ data: Data?, account: String) {
+        guard let data else { return }
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: account
+        ]
+        SecItemDelete(query as CFDictionary)
+        var item = query
+        item[kSecValueData as String] = data
+        SecItemAdd(item as CFDictionary, nil)
+    }
+
+    private func readKeychainItem(account: String) -> Data? {
+        let query: [String: Any] = [
+            kSecClass as String: kSecClassGenericPassword,
+            kSecAttrService as String: keychainService,
+            kSecAttrAccount as String: account,
+            kSecReturnData as String: true,
+            kSecMatchLimit as String: kSecMatchLimitOne
+        ]
+        var result: CFTypeRef?
+        guard SecItemCopyMatching(query as CFDictionary, &result) == errSecSuccess else { return nil }
+        return result as? Data
     }
 
     private func cleanupSelectedFiles() {
