@@ -131,7 +131,15 @@ final class OnDeviceSigningService {
         }
     }
 
-    private struct OTAResponse: Decodable { let installURL: String }
+    private struct OTAResponse: Decodable {
+        let installURL: String?
+        let installUrl: String?
+        let url: String?
+
+        enum CodingKeys: String, CodingKey {
+            case installURL, installUrl, url
+        }
+    }
     private func uploadToPatchHub(ipa: Data, bundleIdentifier: String, bundleVersion: String, appName: String, clientKey: String) async throws -> URL {
         let endpoint = FilzaLicense.patchHubBaseURL.appendingPathComponent("api/mobile/ota/upload")
         let body: [String: Any] = [
@@ -151,11 +159,19 @@ final class OnDeviceSigningService {
         request.httpBody = try JSONSerialization.data(withJSONObject: body)
         let (data, response) = try await URLSession.shared.data(for: request)
         guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
-            throw OnDeviceSigningError.uploadFailed("HTTP \((response as? HTTPURLResponse)?.statusCode ?? 0)")
+            let serverMessage = String(data: data, encoding: .utf8)?.prefix(240) ?? ""
+            throw OnDeviceSigningError.uploadFailed("HTTP \(httpStatus(response)): \(serverMessage)")
         }
-        guard let decoded = try? JSONDecoder().decode(OTAResponse.self, from: data), let url = URL(string: decoded.installURL), url.scheme == "itms-services" else {
-            throw OnDeviceSigningError.invalidServerResponse
+        guard let decoded = try? JSONDecoder().decode(OTAResponse.self, from: data),
+              let rawURL = decoded.installURL ?? decoded.installUrl ?? decoded.url,
+              let url = URL(string: rawURL), url.scheme?.lowercased() == "itms-services" else {
+            let body = String(data: data, encoding: .utf8)?.prefix(240) ?? "(vazio)"
+            throw OnDeviceSigningError.uploadFailed("resposta OTA inválida: \(body)")
         }
         return url
+    }
+
+    private func httpStatus(_ response: URLResponse) -> Int {
+        (response as? HTTPURLResponse)?.statusCode ?? 0
     }
 }

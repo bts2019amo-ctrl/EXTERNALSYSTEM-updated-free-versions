@@ -145,7 +145,8 @@ struct OnDeviceInstallerView: View {
         case .p12: expectedExtension = "p12"
         case .provision: expectedExtension = "mobileprovision"
         }
-        guard source.pathExtension.lowercased() == expectedExtension else {
+        let selectedExtension = (source.lastPathComponent as NSString).pathExtension.lowercased()
+        guard selectedExtension == expectedExtension else {
             status = "Selecione um arquivo .\(expectedExtension)."
             return
         }
@@ -168,7 +169,7 @@ struct OnDeviceInstallerView: View {
                 saveKeychainItem(try? Data(contentsOf: destination), account: KeychainAccount.provision)
                 hasSavedCredentials = p12URL != nil
             }
-            status = "Arquivo selecionado: \(source.lastPathComponent)"
+            status = "Arquivo copiado para o app: \(source.lastPathComponent)"
         } catch {
             status = "Não foi possível copiar o arquivo selecionado."
         }
