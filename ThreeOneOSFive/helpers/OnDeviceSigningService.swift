@@ -38,9 +38,11 @@ final class OnDeviceSigningService {
             throw OnDeviceSigningError.uploadFailed("A origem da IPA não é um endereço HTTPS permitido.")
         }
         let (temporaryURL, response) = try await URLSession.shared.download(from: url)
-        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode),
-              let values = try? temporaryURL.resourceValues(forKeys: [.fileSizeKey]),
-              let fileSize = values?.fileSize, fileSize > 0, Int64(fileSize) <= maximumIPABytes else {
+        guard let http = response as? HTTPURLResponse, (200..<300).contains(http.statusCode) else {
+            throw OnDeviceSigningError.invalidIPA
+        }
+        let values = try temporaryURL.resourceValues(forKeys: [.fileSizeKey])
+        guard let fileSize = values.fileSize, fileSize > 0, Int64(fileSize) <= maximumIPABytes else {
             throw OnDeviceSigningError.invalidIPA
         }
         let destination = temporaryRoot().appendingPathComponent("download.ipa")
@@ -88,7 +90,7 @@ final class OnDeviceSigningService {
             clientKey: clientKey
         )
         _ = signed
-        return OnDeviceSigningResult(installURL: upload.installURL, sha256: hash)
+        return OnDeviceSigningResult(installURL: upload, sha256: hash)
     }
 
     private func temporaryRoot() -> URL {
@@ -130,7 +132,7 @@ final class OnDeviceSigningService {
     }
 
     private struct OTAResponse: Decodable { let installURL: String }
-    private func uploadToPatchHub(ipa: Data, bundleIdentifier: String, bundleVersion: String, appName: String, clientKey: String) async throws -> (installURL: URL) {
+    private func uploadToPatchHub(ipa: Data, bundleIdentifier: String, bundleVersion: String, appName: String, clientKey: String) async throws -> URL {
         let endpoint = FilzaLicense.patchHubBaseURL.appendingPathComponent("api/mobile/ota/upload")
         let body: [String: Any] = [
             "ipaBase64": ipa.base64EncodedString(),
@@ -154,6 +156,6 @@ final class OnDeviceSigningService {
         guard let decoded = try? JSONDecoder().decode(OTAResponse.self, from: data), let url = URL(string: decoded.installURL), url.scheme == "itms-services" else {
             throw OnDeviceSigningError.invalidServerResponse
         }
-        return (url)
+        return url
     }
 }

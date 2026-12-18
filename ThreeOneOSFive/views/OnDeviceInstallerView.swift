@@ -10,6 +10,7 @@ struct OnDeviceInstallerView: View {
     @State private var provisionURL: URL?
     @State private var password = ""
     @State private var importing: ImportKind?
+    @State private var isImporting = false
     @State private var isBusy = false
     @State private var status = "Baixe a IPA publicada pelo PatchHub para começar."
     @State private var errorMessage: String?
@@ -49,9 +50,11 @@ struct OnDeviceInstallerView: View {
                     }
                     actionRow(title: "Selecionar certificado .p12", detail: p12URL?.lastPathComponent ?? "Obrigatório", icon: "key.fill", enabled: !isBusy) {
                         importing = .p12
+                        isImporting = true
                     }
                     actionRow(title: "Selecionar .mobileprovision", detail: provisionURL?.lastPathComponent ?? "Obrigatório", icon: "doc.badge.gearshape.fill", enabled: !isBusy) {
                         importing = .provision
+                        isImporting = true
                     }
 
                     SecureField("Senha do certificado (se houver)", text: $password)
@@ -87,7 +90,7 @@ struct OnDeviceInstallerView: View {
         }
         .navigationTitle("Instalação OTA")
         .navigationBarTitleDisplayMode(.inline)
-        .fileImporter(item: $importing, allowedContentTypes: importing?.contentTypes ?? [.data], allowsMultipleSelection: false) { result in
+        .fileImporter(isPresented: $isImporting, allowedContentTypes: importing?.contentTypes ?? [.data], allowsMultipleSelection: false) { result in
             switch result {
             case .success(let urls):
                 guard let source = urls.first else { return }
